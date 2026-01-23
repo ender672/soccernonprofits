@@ -1,0 +1,2 @@
+-- Database schema
+-- Add table definitions here
