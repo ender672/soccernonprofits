@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS irs_eo_ca (
     asset_amt INTEGER,
     income_amt INTEGER,
     revenue_amt INTEGER,
-    ntee_cd TEXT,
-    sort_name TEXT
-);
+        ntee_cd TEXT,
+        sort_name TEXT
+    );
+    
+    CREATE TABLE IF NOT EXISTS soccer_nonprofits (
+        ein TEXT PRIMARY KEY,
+        FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+    );
+    
