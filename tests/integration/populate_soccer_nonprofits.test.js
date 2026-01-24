@@ -6,18 +6,53 @@ const Database = require('better-sqlite3');
 const { populateSoccerNonprofits } = require('../../scripts/populate_soccer_nonprofits');
 
 const SCHEMA_PATH = path.resolve('src/db/schema.sql');
+const SCHEMA = fs.readFileSync(SCHEMA_PATH, 'utf8');
 
-test('populate_soccer_nonprofits script populates table correctly', (t) => {
-    // 1. Setup in-memory DB
+// --- Helper Functions ---
+
+const setupTestDb = () => {
     const db = new Database(':memory:');
-    const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
-    db.exec(schema);
-    
-    // 2. Insert test data
+    db.exec(SCHEMA);
+    return db;
+};
+
+const insertTestNonprofits = (db, nonprofits) => {
     const insert = db.prepare(`
-        INSERT INTO irs_eo_ca (ein, name, sort_name, asset_amt, income_amt, revenue_amt)
-        VALUES (?, ?, ?, 0, 0, 0)
+        INSERT INTO irs_eo_ca (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt)
+        VALUES (@ein, @name, @sort_name, @ntee_cd, 0, 0, 0)
     `);
+
+    const insertMany = db.transaction((rows) => {
+        for (const row of rows) {
+            insert.run({
+                ein: row.ein,
+                name: row.name,
+                sort_name: row.sort_name,
+                ntee_cd: row.ntee_cd || null
+            });
+        }
+    });
+
+    insertMany(nonprofits);
+};
+
+const getIdentifiedSoccerEins = (db) => {
+    const rows = db.prepare('SELECT ein FROM soccer_nonprofits ORDER BY ein').all();
+    return rows.map(r => r.ein);
+};
+
+const getExpectedEins = (testData) => {
+    return testData
+        .filter(d => d.shouldMatch)
+        .map(d => d.ein)
+        .sort();
+};
+
+// --- Tests ---
+
+test('populate_soccer_nonprofits script matches names and sort_names correctly', () => {
+    // 1. Setup
+    const db = setupTestDb();
 
     const testData = [
         // Positive Matches - Name
@@ -35,14 +70,14 @@ test('populate_soccer_nonprofits script populates table correctly', (t) => {
         { ein: '302', name: 'mixed Case FuTbOl', sort_name: 'MIXED', shouldMatch: true },
 
         // Positive Matches - Standalone FC/SC
-        { ein: '401', name: 'Gotham FC', sort_name: 'GOTHAM', shouldMatch: true },          // End
-        { ein: '402', name: 'FC Cincinnati', sort_name: 'CINCINNATI', shouldMatch: true },  // Start
-        { ein: '403', name: 'Chicago FC United', sort_name: 'CHICAGO', shouldMatch: true }, // Middle
-        { ein: '404', name: 'Some Club', sort_name: 'SOME FC', shouldMatch: true },         // Sort Name
-        { ein: '405', name: 'SC Del Sol', sort_name: 'DEL SOL', shouldMatch: true },        // Start SC
-        { ein: '406', name: 'Nashville SC', sort_name: 'NASHVILLE', shouldMatch: true },    // End SC
-        { ein: '407', name: 'Just FC', sort_name: 'JUST', shouldMatch: true },              // "FC" word
-        { ein: '408', name: 'Just SC', sort_name: 'JUST', shouldMatch: true },              // "SC" word
+        { ein: '401', name: 'Gotham FC', sort_name: 'GOTHAM', shouldMatch: true },          
+        { ein: '402', name: 'FC Cincinnati', sort_name: 'CINCINNATI', shouldMatch: true },  
+        { ein: '403', name: 'Chicago FC United', sort_name: 'CHICAGO', shouldMatch: true }, 
+        { ein: '404', name: 'Some Club', sort_name: 'SOME FC', shouldMatch: true },         
+        { ein: '405', name: 'SC Del Sol', sort_name: 'DEL SOL', shouldMatch: true },        
+        { ein: '406', name: 'Nashville SC', sort_name: 'NASHVILLE', shouldMatch: true },    
+        { ein: '407', name: 'Just FC', sort_name: 'JUST', shouldMatch: true },              
+        { ein: '408', name: 'Just SC', sort_name: 'JUST', shouldMatch: true },              
 
         // Negative Matches
         { ein: '901', name: 'Basketball Association', sort_name: 'BASKETBALL ASSOC', shouldMatch: false },
@@ -51,43 +86,28 @@ test('populate_soccer_nonprofits script populates table correctly', (t) => {
         { ein: '904', name: 'Theatre Group', sort_name: 'THEATRE GRP', shouldMatch: false },
         
         // Negative Matches - Embedded FC/SC (Not standalone)
-        { ein: '910', name: 'KFC Foundation', sort_name: 'KFC FDN', shouldMatch: false },  // Contains fc
-        { ein: '911', name: 'Science Club', sort_name: 'SCIENCE', shouldMatch: false },    // Starts with Sc
-        { ein: '912', name: 'Disc Golf', sort_name: 'DISC GOLF', shouldMatch: false },     // Ends with sc
-        { ein: '913', name: 'School District', sort_name: 'SCHOOL', shouldMatch: false },  // Contains sc
-        { ein: '914', name: 'Offcenter Art', sort_name: 'OFFCENTER', shouldMatch: false }  // Contains fc
+        { ein: '910', name: 'KFC Foundation', sort_name: 'KFC FDN', shouldMatch: false },
+        { ein: '911', name: 'Science Club', sort_name: 'SCIENCE', shouldMatch: false },
+        { ein: '912', name: 'Disc Golf', sort_name: 'DISC GOLF', shouldMatch: false },
+        { ein: '913', name: 'School District', sort_name: 'SCHOOL', shouldMatch: false },
+        { ein: '914', name: 'Offcenter Art', sort_name: 'OFFCENTER', shouldMatch: false }
     ];
 
-    for (const data of testData) {
-        insert.run(data.ein, data.name, data.sort_name);
-    }
+    insertTestNonprofits(db, testData);
 
-    // 3. Run the function under test
+    // 2. Execute
     populateSoccerNonprofits(db);
 
-    // 4. Verify results
-    const rows = db.prepare('SELECT * FROM soccer_nonprofits').all();
-    const foundEins = rows.map(r => r.ein).sort();
-    
-    const expectedEins = testData
-        .filter(d => d.shouldMatch)
-        .map(d => d.ein)
-        .sort();
-    
-    assert.deepStrictEqual(foundEins, expectedEins, 'Should have found exactly the matching soccer nonprofits');
+    // 3. Verify
+    const actual = getIdentifiedSoccerEins(db);
+    const expected = getExpectedEins(testData);
+
+    assert.deepStrictEqual(actual, expected, 'Should have found exactly the matching soccer nonprofits based on names');
 });
 
-test('populate_soccer_nonprofits script matches N64 ntee code', (t) => {
-    // 1. Setup in-memory DB
-    const db = new Database(':memory:');
-    const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
-    db.exec(schema);
-
-    // 2. Insert test data including ntee_cd
-    const insert = db.prepare(`
-        INSERT INTO irs_eo_ca (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt)
-        VALUES (?, ?, ?, ?, 0, 0, 0)
-    `);
+test('populate_soccer_nonprofits script matches N64 ntee code', () => {
+    // 1. Setup
+    const db = setupTestDb();
 
     const testData = [
         // Positive Matches - NTEE Code N64
@@ -103,21 +123,14 @@ test('populate_soccer_nonprofits script matches N64 ntee code', (t) => {
         { ein: '101', name: 'Soccer Club', sort_name: 'SOCCER', ntee_cd: 'A10', shouldMatch: true },
     ];
 
-    for (const data of testData) {
-        insert.run(data.ein, data.name, data.sort_name, data.ntee_cd);
-    }
+    insertTestNonprofits(db, testData);
 
-    // 3. Run the function under test
+    // 2. Execute
     populateSoccerNonprofits(db);
 
-    // 4. Verify results
-    const rows = db.prepare('SELECT * FROM soccer_nonprofits').all();
-    const foundEins = rows.map(r => r.ein).sort();
-    
-    const expectedEins = testData
-        .filter(d => d.shouldMatch)
-        .map(d => d.ein)
-        .sort();
-    
-    assert.deepStrictEqual(foundEins, expectedEins, 'Should match N64 codes and soccer names');
+    // 3. Verify
+    const actual = getIdentifiedSoccerEins(db);
+    const expected = getExpectedEins(testData);
+
+    assert.deepStrictEqual(actual, expected, 'Should match N64 codes and soccer names correctly');
 });
