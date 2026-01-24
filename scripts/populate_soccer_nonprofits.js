@@ -1,7 +1,6 @@
 const { db: defaultDb } = require('../src/db/index');
 
 function populateSoccerNonprofits(db = defaultDb) {
-  console.log('Populating soccer_nonprofits table...');
   const insert = db.prepare(`
     INSERT OR IGNORE INTO soccer_nonprofits (ein)
     SELECT ein FROM irs_eo_ca
@@ -19,8 +18,7 @@ function populateSoccerNonprofits(db = defaultDb) {
       ntee_cd = 'N64'
   `);
 
-  const result = insert.run();
-  console.log(`Successfully inserted ${result.changes} rows into soccer_nonprofits.`);
+  insert.run();
 }
 
 if (require.main === module) {

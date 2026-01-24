@@ -14,8 +14,8 @@ We want this application to be easy to debug and troubleshoot.
 * Don't worry about logging.
 * Don't worry about friendly user messages.
 
-### Flat Code Structure
-Put as much logic as possible into executable entry points. Only extract common code into reusable modules when there is significant overlap between scripts and there are enough examples to warrant extracting the logic.
+### Start by putting logic in Script entry points
+Put as much logic as possible into executable script entry points. Use helper & utility functions only when they can be used unchanged, or when the change can be made without adding conditionals, e.g. they are applicable to all users of the helper. Only extract common code into reusable modules when there is significant overlap between scripts and there are enough examples to warrant extracting the logic.
 
 ### Hard Coding is Okay
 It is okay to hard-code values in code. The only time that this isn't okay is if there are production and non-production environments, and we need specific values to differ.
