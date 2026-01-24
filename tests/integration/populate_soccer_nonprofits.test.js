@@ -76,3 +76,48 @@ test('populate_soccer_nonprofits script populates table correctly', (t) => {
     
     assert.deepStrictEqual(foundEins, expectedEins, 'Should have found exactly the matching soccer nonprofits');
 });
+
+test('populate_soccer_nonprofits script matches N64 ntee code', (t) => {
+    // 1. Setup in-memory DB
+    const db = new Database(':memory:');
+    const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
+    db.exec(schema);
+
+    // 2. Insert test data including ntee_cd
+    const insert = db.prepare(`
+        INSERT INTO irs_eo_ca (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt)
+        VALUES (?, ?, ?, ?, 0, 0, 0)
+    `);
+
+    const testData = [
+        // Positive Matches - NTEE Code N64
+        { ein: '801', name: 'Random Name', sort_name: 'RANDOM', ntee_cd: 'N64', shouldMatch: true },
+        { ein: '802', name: 'Another Sport Group', sort_name: 'ANOTHER', ntee_cd: 'N64', shouldMatch: true },
+
+        // Negative Matches - Other NTEE Codes
+        { ein: '901', name: 'Random Name', sort_name: 'RANDOM', ntee_cd: 'A10', shouldMatch: false },
+        { ein: '902', name: 'Basketball', sort_name: 'BASKETBALL', ntee_cd: 'N65', shouldMatch: false },
+        { ein: '903', name: 'Null NTEE', sort_name: 'NULL', ntee_cd: null, shouldMatch: false },
+
+        // Control - Still matches names
+        { ein: '101', name: 'Soccer Club', sort_name: 'SOCCER', ntee_cd: 'A10', shouldMatch: true },
+    ];
+
+    for (const data of testData) {
+        insert.run(data.ein, data.name, data.sort_name, data.ntee_cd);
+    }
+
+    // 3. Run the function under test
+    populateSoccerNonprofits(db);
+
+    // 4. Verify results
+    const rows = db.prepare('SELECT * FROM soccer_nonprofits').all();
+    const foundEins = rows.map(r => r.ein).sort();
+    
+    const expectedEins = testData
+        .filter(d => d.shouldMatch)
+        .map(d => d.ein)
+        .sort();
+    
+    assert.deepStrictEqual(foundEins, expectedEins, 'Should match N64 codes and soccer names');
+});
