@@ -1,13 +1,18 @@
-const { db } = require('../src/db/index');
+const { db: defaultDb } = require('../src/db/index');
 
-function populateSoccerNonprofits() {
+function populateSoccerNonprofits(db = defaultDb) {
   console.log('Populating soccer_nonprofits table...');
-  console.log(`Successfully inserted ${result.changes} rows into soccer_nonprofits.`);
+  // TODO: Implement logic
+  // console.log(`Successfully inserted ${result.changes} rows into soccer_nonprofits.`);
 }
 
-try {
-  populateSoccerNonprofits();
-} catch (err) {
-  console.error('Error populating soccer_nonprofits:', err);
-  process.exit(1);
+if (require.main === module) {
+  try {
+    populateSoccerNonprofits();
+  } catch (err) {
+    console.error('Error populating soccer_nonprofits:', err);
+    process.exit(1);
+  }
 }
+
+module.exports = { populateSoccerNonprofits };
