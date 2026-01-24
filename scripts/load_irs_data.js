@@ -33,7 +33,7 @@ async function loadData() {
     columns: true,
     trim: true,
     skip_empty_lines: true,
-    cast: (value, context) => {
+    cast: (value) => {
       if (value === '') return null;
       return value;
     }
