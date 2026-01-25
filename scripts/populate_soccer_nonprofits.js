@@ -1,6 +1,8 @@
 const { db: defaultDb } = require('../src/db/index');
 
 function populateSoccerNonprofits(db = defaultDb) {
+  db.prepare('DELETE FROM soccer_nonprofits').run();
+
   const insert = db.prepare(`
     INSERT OR IGNORE INTO soccer_nonprofits (ein)
     SELECT ein FROM irs_eo_ca

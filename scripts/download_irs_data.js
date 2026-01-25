@@ -4,7 +4,7 @@ const { Readable } = require('stream');
 const { finished } = require('stream/promises');
 
 async function downloadIrsData() {
-  const url = 'httpfs://www.irs.gov/pub/irs-soi/eo_ca.csv';
+  const url = 'https://www.irs.gov/pub/irs-soi/eo_ca.csv';
   const destPath = path.resolve(__dirname, '../data/raw/eo_ca.csv');
 
   console.log(`Downloading ${url}...`);

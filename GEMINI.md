@@ -11,8 +11,10 @@ We want this application to be easy to debug and troubleshoot.
 
 * If any unexpected conditions occur, we want an immediate exception with a backtrace. Avoid catching exceptions.
 * Actively test for unexpected conditions and throw exceptions when they occur. i.e. assert.
-* Don't worry about logging.
 * Don't worry about friendly user messages.
+
+### No Logging
+Don't add any logging unless instructed to do so.
 
 ### Start by putting logic in Script entry points
 Put as much logic as possible into executable script entry points. Use helper & utility functions only when they can be used unchanged, or when the change can be made without adding conditionals, e.g. they are applicable to all users of the helper. Only extract common code into reusable modules when there is significant overlap between scripts and there are enough examples to warrant extracting the logic.
