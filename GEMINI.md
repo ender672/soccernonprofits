@@ -25,6 +25,8 @@ It is okay to hard-code values in code. The only time that this isn't okay is if
 ## Project Structure
 
 config/                 # Configuration settings
+docs/                   # Documentation
+└── database_schema.md  # Detailed database table and column definitions
 data/                   # Data storage (usually .gitignored)
 ├── raw/                # Temporary download location for raw files
 └── app.db              # Your SQLite3 database file

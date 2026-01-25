@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const assert = require('assert');
 const { execSync } = require('child_process');
 const { db } = require('../src/db/index');
 
@@ -51,6 +52,8 @@ function parseAndInsert() {
   // Most tables: Code (at start of line, maybe whitespace) ... Description
   // Subsection table: Subsection ... Classification ... Description
   
+  let foundMalformedLine = false;
+
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i].trimEnd(); // Keep indentation for context if needed, but usually regex handles it. 
     // However, pdftotext -layout preserves whitespace. 
@@ -163,6 +166,19 @@ function parseAndInsert() {
                  }
              }
              else if (currentSection === 'ntee') {
+                 // Special handling for malformed line in some PDF extractions
+                 // "N   M99 Public Safety, Disaster Preparedness & Relief N.E.C Recreation & Sports"
+                 // This line combines the end of M section (M99) and the start of N section (N header)
+                 if (line.includes('M99 Public Safety, Disaster Preparedness & Relief N.E.C Recreation & Sports')) {
+                      foundMalformedLine = true;
+                      // Add M99
+                      data.ntee.push({ code: 'M99', description: 'Public Safety, Disaster Preparedness & Relief N.E.C' });
+                      // Add N header
+                      data.ntee.push({ code: 'N', description: 'Recreation & Sports' });
+                      lastEntry = { code: 'N', description: 'Recreation & Sports' }; // Set lastEntry in case next line is a continuation (unlikely for header but safe)
+                      continue;
+                 }
+
                  // NTEE codes can be A or A01 or A6A
                  match = line.match(/^\s*([A-Z][A-Z0-9]{0,2})\s+(.+)$/);
              }
@@ -181,6 +197,8 @@ function parseAndInsert() {
         }
     }
   }
+
+  assert(foundMalformedLine, 'Expected malformed line not found in PDF extraction. PDF format may have changed or pdftotext output differs.');
 
   // Database Insertion
   const insertStmt = (table) => db.prepare(`INSERT OR REPLACE INTO ${table} (code, description) VALUES (@code, @description)`);
