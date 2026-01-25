@@ -1,0 +1,107 @@
+# Soccer Nonprofits Data Pipeline Runbook
+
+This document describes how to run the full data pipeline to generate the `soccer_nonprofits` database.
+
+## Prerequisites
+
+1.  **Node.js**: Ensure Node.js v22 or later is installed.
+2.  **System Utilities**: 
+    *   `pdftotext`: Required for parsing the IRS EO Info PDF.
+        *   **Linux (Debian/Ubuntu)**: `sudo apt-get install poppler-utils`
+        *   **macOS**: `brew install poppler`
+        *   **Windows**: Install [Xpdf](http://www.xpdfreader.com/download.html) or Poppler binaries and ensure they are in your PATH.
+
+## Pipeline Steps
+
+The pipeline consists of several scripts located in the `scripts/` directory. They should be run in the following order.
+
+### 1. Initialize Database
+
+Sets up the SQLite database schema.
+
+```bash
+node scripts/init_db.js
+```
+
+**Output**: Creates `data/app.db`.
+
+### 2. Process IRS Exempt Organizations Data
+
+Downloads and loads the main dataset of California exempt organizations.
+
+**Step 2a: Download Data**
+Downloads `eo_ca.csv` from the IRS website.
+
+```bash
+node scripts/download_irs_data.js
+```
+
+**Step 2b: Load Data**
+Parses the CSV and populates the `irs_eo_ca` table.
+
+```bash
+node scripts/load_irs_data.js
+```
+
+### 3. Process IRS Reference Data
+
+Downloads and parses the "EO Info" PDF to create lookup tables for codes (NTEE, Affiliation, etc.).
+
+**Step 3a: Download PDF**
+Downloads `eo-info.pdf`.
+
+```bash
+node scripts/download_eo_info.js
+```
+
+**Step 3b: Import Reference Codes**
+Converts the PDF to text and parses it into various lookup tables (`eo_ntee`, `eo_activity`, etc.).
+
+```bash
+node scripts/import_eo_info.js
+```
+*Note: This step requires `pdftotext`.*
+
+### 4. Identify Soccer Nonprofits
+
+Filters the main dataset for soccer-related organizations based on name keywords and NTEE codes.
+
+```bash
+node scripts/populate_soccer_nonprofits.js
+```
+
+## Full Pipeline Command
+
+You can run the entire pipeline in sequence using the `npm` script:
+
+```bash
+npm run pipeline
+```
+
+Alternatively, you can run the individual scripts via npm:
+
+1.  `npm run db:init`
+2.  `npm run data:download`
+3.  `npm run data:load`
+4.  `npm run ref:download`
+5.  `npm run ref:import`
+6.  `npm run soccer:populate`
+
+## Manual Execution (Direct Node Commands)
+
+If you prefer running the scripts directly:
+
+```bash
+node scripts/init_db.js && \
+node scripts/download_irs_data.js && \
+node scripts/load_irs_data.js && \
+node scripts/download_eo_info.js && \
+node scripts/import_eo_info.js && \
+node scripts/populate_soccer_nonprofits.js
+```
+
+## Troubleshooting
+
+*   **`Error: spawn pdftotext ENOENT`**: This means `pdftotext` is not installed or not in your PATH. Install `poppler-utils` (Linux) or `poppler` (macOS).
+*   **Database Locked**: If a script fails with a database lock error, ensure no other processes (like a database viewer) are holding the SQLite file open.
+*   **Download Failures**: If downloads fail, check your internet connection. The scripts will exit with an error code.
