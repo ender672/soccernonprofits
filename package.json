@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/integration/*.test.js",
     "lint": "eslint .",
     "db:init": "node scripts/init_db.js",
     "data:download": "node scripts/download_irs_data.js",
