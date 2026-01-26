@@ -23,7 +23,7 @@ This table stores the main Exempt Organization data. It is based on the IRS EO B
 | `ruling` | Ruling Date (YYYYMM). Date of ruling or determination letter recognizing exempt status. |
 | `deductibility` | Deductibility Code. Signifies if contributions are deductible. |
 | `foundation` | Foundation Code. Type of foundation (e.g., Private, Church, School). |
-| `activity` | Activity Codes. Reflects purposes, activities, or type (obsolete, replaced by NTEE). |
+| `activity` | Activity Codes. Consists of three 3-digit codes concatenated together (9 characters total). Reflects purposes, activities, or type (obsolete, replaced by NTEE). |
 | `organization` | Organization Code. Type of organization (Corp, Trust, etc.). |
 | `status` | Exempt Organization Status Code. Type of exemption held (Unconditional, Conditional, etc.). |
 | `tax_period` | Tax Period. Tax period of the latest return filed (YYYYMM). |
@@ -44,6 +44,15 @@ This table identifies organizations specifically identified as soccer-related no
 | Column | Description |
 | :--- | :--- |
 | `ein` | **Primary Key**. Foreign Key referencing `irs_eo_ca(ein)`. |
+
+### `organization_activity`
+This table normalizes the `activity` column from `irs_eo_ca` by breaking it down into individual codes.
+
+| Column | Description |
+| :--- | :--- |
+| `ein` | **Primary Key**. Foreign Key referencing `irs_eo_ca(ein)`. |
+| `ordering` | **Primary Key**. The position of the activity code (1, 2, or 3). |
+| `activity_code` | Corresponds to `eo_activity(code)`. (Note: Not a strict Foreign Key due to legacy codes in source data). |
 
 ## Reference Tables
 
@@ -152,6 +161,8 @@ Mapping of Subsection and Classification codes to descriptions. (Partial list of
 *   ... (See full EO Info documentation for all codes)
 
 ### `eo_activity`
+Reference table for activity codes. Note that the `activity` column in the `irs_eo_ca` table contains three of these 3-digit codes concatenated together (e.g., "001000000").
+
 Codes formerly used to reflect organization's purposes (obsolete, replaced by NTEE). Examples:
 *   **001-029**: Religious Activities
 *   **030-059**: Schools, Colleges and Related Activities

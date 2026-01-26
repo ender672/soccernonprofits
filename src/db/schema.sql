@@ -98,3 +98,11 @@ CREATE TABLE IF NOT EXISTS eo_subsection_classification (
     description TEXT,
     PRIMARY KEY (subsection_code, classification_code)
 );
+
+CREATE TABLE IF NOT EXISTS organization_activity (
+    ein TEXT,
+    activity_code TEXT,
+    ordering INTEGER,
+    PRIMARY KEY (ein, ordering),
+    FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+);
