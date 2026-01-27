@@ -270,3 +270,41 @@ test('ignores null NTEE', () => {
   populateSoccerNonprofits(db);
   assert.strictEqual(isSoccer(), false);
 });
+
+// New Filtering Tests
+
+test('ignores non-soccer name with health NTEE: SC Health Sciences', () => {
+  insertNonprofit('SC Health Sciences', 'HEALTH', 'B11'); // B11 is education, should be filtered
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores residences: National Church Residences', () => {
+  insertNonprofit('National Church Residences', 'RESIDENCES', 'L210');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores hospice: Hospice of the Valleys SC', () => {
+  insertNonprofit('Hospice of the Valleys SC', 'HOSPICE', 'P74Z');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores squash: StreetSquash Inc', () => {
+  insertNonprofit('StreetSquash Inc', 'SQUASH', 'N64');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('matches soccer name even with non-sport NTEE: Homeless Soccer SC', () => {
+  insertNonprofit('Homeless Soccer SC', 'SOCCER', 'P74Z');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), true);
+});
+
+test('ignores HD FC: 573 Warren Street HD FC', () => {
+  insertNonprofit('573 Warren Street HD FC', 'WARREN', 'L200');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
