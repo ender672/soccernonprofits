@@ -1,5 +1,5 @@
 ## Overview
-This project aims to build a database of nonprofits. It is a Node.js data pipeline. Its primary purpose is to orchestrate a structured ETL process—automating the downloading, cleaning, and processing of raw datasets—while leveraging a local SQLite database for persistent storage and querying.
+This project aims to build a database of nonprofits with financial data. It is a Node.js data pipeline. Its primary purpose is to orchestrate a structured ETL process—automating the downloading, cleaning, and processing of raw datasets and persisting the data to an sqlite database in data/app.db
 
 ## Prerequisites
 * Use node.js v22 and don't worry about backwards compatibility.
@@ -26,7 +26,7 @@ It is okay to hard-code values in code. The only time that this isn't okay is if
 
 config/                 # Configuration settings
 docs/                   # Documentation
-└── database_schema.md  # Detailed database table and column definitions
+└── database_schema.md  # Detailed database schema and column definitions
 data/                   # Data storage (usually .gitignored)
 ├── raw/                # Temporary download location for raw files
 └── app.db              # Your SQLite3 database file
@@ -35,10 +35,8 @@ src/                    # Reusable code modules
 ├── db/                 # Database connection and models
 │   ├── index.js        # DB connection setup
 │   └── schema.sql      # Database initialization SQL
-└── utils/              # Helpers (logging, date formatting)
+└── utils/              # Helpers
 tests/
 └── integration/        # Integration tests
-.env                    # Secrets (API keys) - DO NOT COMMIT
 .gitignore
 package.json
-README.md

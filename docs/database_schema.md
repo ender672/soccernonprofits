@@ -45,6 +45,53 @@ This table identifies organizations specifically identified as soccer-related no
 | :--- | :--- |
 | `ein` | **Primary Key**. Foreign Key referencing `irs_eo_ca(ein)`. |
 
+### `irs_990_financials`
+This table stores high-level financial summary data from Form 990, 990-EZ, or 990-PF.
+
+| Column | Description |
+| :--- | :--- |
+| `object_id` | **Primary Key**. Unique ID for the return submission (from IRS index). |
+| `ein` | Employer Identification Number. |
+| `tax_year` | The tax year of the return. |
+| `tax_period_begin` | Start date of the tax period (YYYY-MM-DD). |
+| `tax_period_end` | End date of the tax period (YYYY-MM-DD). |
+| `return_ts` | Timestamp when the return was submitted. |
+| `return_type` | Type of return (990, 990EZ, 990PF, etc.). |
+| `gross_receipts` | Total gross receipts reported. |
+| `contributions_grants` | Total contributions and grants received. |
+| `program_service_revenue` | Total program service revenue. |
+| `investment_income` | Total investment income. |
+| `other_revenue` | Total other revenue. |
+| `total_revenue` | Total revenue (current year). |
+| `grants_paid` | Total grants and similar amounts paid. |
+| `benefits_paid` | Total benefits paid to or for members. |
+| `salaries_comp` | Total salaries, other compensation, employee benefits. |
+| `fundraising_expenses` | Total fundraising expenses. |
+| `other_expenses` | Total other expenses. |
+| `total_expenses` | Total expenses (current year). |
+| `revenue_less_expenses` | Net revenue (Total Revenue - Total Expenses). |
+| `total_assets_boy` | Total assets at the beginning of the year. |
+| `total_assets_eoy` | Total assets at the end of the year. |
+| `total_liabilities_boy` | Total liabilities at the beginning of the year. |
+| `total_liabilities_eoy` | Total liabilities at the end of the year. |
+| `net_assets_boy` | Net assets or fund balances at the beginning of the year. |
+| `net_assets_eoy` | Net assets or fund balances at the end of the year. |
+
+### `irs_990_compensation`
+This table stores compensation details for individual officers, directors, trustees, and key employees.
+
+| Column | Description |
+| :--- | :--- |
+| `id` | **Primary Key**. Auto-incrementing identifier. |
+| `object_id` | Foreign Key referencing `irs_990_financials(object_id)`. |
+| `ein` | Employer Identification Number. |
+| `name` | Name of the individual. |
+| `title` | Title or position held. |
+| `hours_per_week` | Average hours per week devoted to position. |
+| `compensation_org` | Reportable compensation from the organization. |
+| `compensation_related` | Reportable compensation from related organizations. |
+| `other_compensation` | Other compensation from the organization and related organizations. |
+
 ### `organization_activity`
 This table normalizes the `activity` column from `irs_eo_ca` by breaking it down into individual codes.
 
