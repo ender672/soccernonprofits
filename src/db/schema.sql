@@ -31,8 +31,7 @@ CREATE TABLE IF NOT EXISTS irs_eo_ca (
 );
 
 CREATE TABLE IF NOT EXISTS soccer_nonprofits (
-    ein TEXT PRIMARY KEY,
-    FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+    ein TEXT PRIMARY KEY
 );
 
 -- Financial and Compensation Data from Form 990
@@ -72,9 +71,7 @@ CREATE TABLE IF NOT EXISTS irs_990_financials (
     total_liabilities_boy INTEGER,
     total_liabilities_eoy INTEGER,
     net_assets_boy INTEGER,
-    net_assets_eoy INTEGER,
-
-    FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+    net_assets_eoy INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS irs_990_compensation (
@@ -86,10 +83,7 @@ CREATE TABLE IF NOT EXISTS irs_990_compensation (
     hours_per_week REAL,
     compensation_org INTEGER,
     compensation_related INTEGER,
-    other_compensation INTEGER,
-    
-    FOREIGN KEY (object_id) REFERENCES irs_990_financials (object_id),
-    FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+    other_compensation INTEGER
 );
 
 -- Reference Tables extracted from EO Info PDF
@@ -160,6 +154,5 @@ CREATE TABLE IF NOT EXISTS organization_activity (
     ein TEXT,
     activity_code TEXT,
     ordering INTEGER,
-    PRIMARY KEY (ein, ordering),
-    FOREIGN KEY (ein) REFERENCES irs_eo_ca (ein)
+    PRIMARY KEY (ein, ordering)
 );

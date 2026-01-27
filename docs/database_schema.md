@@ -43,7 +43,7 @@ This table identifies organizations specifically identified as soccer-related no
 
 | Column | Description |
 | :--- | :--- |
-| `ein` | **Primary Key**. Foreign Key referencing `irs_eo_ca(ein)`. |
+| `ein` | **Primary Key**. References `irs_eo_ca(ein)`. |
 
 ### `irs_990_financials`
 This table stores high-level financial summary data from Form 990, 990-EZ, or 990-PF.
@@ -83,7 +83,7 @@ This table stores compensation details for individual officers, directors, trust
 | Column | Description |
 | :--- | :--- |
 | `id` | **Primary Key**. Auto-incrementing identifier. |
-| `object_id` | Foreign Key referencing `irs_990_financials(object_id)`. |
+| `object_id` | References `irs_990_financials(object_id)`. |
 | `ein` | Employer Identification Number. |
 | `name` | Name of the individual. |
 | `title` | Title or position held. |
@@ -97,9 +97,9 @@ This table normalizes the `activity` column from `irs_eo_ca` by breaking it down
 
 | Column | Description |
 | :--- | :--- |
-| `ein` | **Primary Key**. Foreign Key referencing `irs_eo_ca(ein)`. |
+| `ein` | **Primary Key**. References `irs_eo_ca(ein)`. |
 | `ordering` | **Primary Key**. The position of the activity code (1, 2, or 3). |
-| `activity_code` | Corresponds to `eo_activity(code)`. (Note: Not a strict Foreign Key due to legacy codes in source data). |
+| `activity_code` | Corresponds to `eo_activity(code)`. (Note: Not a strict reference due to legacy codes in source data). |
 
 ## Reference Tables
 
