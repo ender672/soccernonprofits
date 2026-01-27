@@ -1,5 +1,5 @@
 -- Database schema
-CREATE TABLE IF NOT EXISTS irs_eo_ca (
+CREATE TABLE IF NOT EXISTS irs_eo_bmf (
     ein TEXT PRIMARY KEY,
     name TEXT,
     ico TEXT,

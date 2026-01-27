@@ -18,7 +18,7 @@ const setupTestDb = () => {
 };
 
 const insertNonprofit = (name, sort_name, ntee_cd = null) => 
-  db.prepare('INSERT INTO irs_eo_ca (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt) VALUES (?, ?, ?, ?, 0, 0, 0)')
+  db.prepare('INSERT INTO irs_eo_bmf (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt) VALUES (?, ?, ?, ?, 0, 0, 0)')
     .run(TEST_EIN, name, sort_name, ntee_cd);
 
 const isSoccer = () => !!db.prepare('SELECT 1 FROM soccer_nonprofits WHERE ein = ?').get(TEST_EIN);

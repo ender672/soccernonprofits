@@ -56,15 +56,26 @@ const limitArg = args.find(arg => arg.startsWith('--limit='));
 const LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : Infinity;
 
 async function main() {
-    // 1. Read CSV and group by Batch ID
+    // 1. Load soccer EINs
+    console.log('Fetching soccer nonprofit EINs...');
+    const soccerEins = new Set(db.prepare('SELECT ein FROM soccer_nonprofits').all().map(r => r.ein));
+    console.log(`Targeting ${soccerEins.size} soccer nonprofits.`);
+
+    // 2. Read CSV and group by Batch ID
     console.log('Reading Index CSV and grouping by batch...');
     const batchMap = new Map(); // batch_id -> Map<object_id, row>
     
     const parserStream = fs.createReadStream(INDEX_FILE).pipe(parse({ columns: true }));
     let count = 0;
     let skipped = 0;
+    let nonSoccer = 0;
 
     for await (const row of parserStream) {
+        if (!soccerEins.has(row.EIN)) {
+            nonSoccer++;
+            continue;
+        }
+
         if (count >= LIMIT) break;
 
         // We only care about 990, 990EZ, 990PF for now.
@@ -80,15 +91,15 @@ async function main() {
         batchMap.get(batchId).set(row.OBJECT_ID, row);
         count++;
     }
-    console.log(`Index processed. Scheduled ${count} returns for processing. Skipped ${skipped}.`);
-    console.log(`Found ${batchMap.size} batches (zip files).`);
+    console.log(`Index processed. Scheduled ${count} soccer-related returns. Skipped ${skipped} non-990 types. Ignored ${nonSoccer} other organizations.`);
+    console.log(`Found ${batchMap.size} batches (zip files) containing relevant data.`);
 
-    // 2. Process each batch
+    // 3. Process each batch
     let processedTotal = 0;
     for (const [batchId, entries] of batchMap) {
         if (processedTotal >= LIMIT) break;
 
-        const zipPath = path.join(DATA_DIR, `${batchId}.zip`);
+        const zipPath = path.join(DATA_DIR, `${batchId.toUpperCase()}.zip`);
         if (!fs.existsSync(zipPath)) {
             console.warn(`Zip file not found: ${zipPath}`);
             continue;

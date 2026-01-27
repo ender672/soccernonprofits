@@ -10,7 +10,7 @@ const populateActivities = db.transaction(() => {
     db.prepare(`
         INSERT INTO organization_activity (ein, activity_code, ordering)
         SELECT ein, substr(activity, 1, 3), 1
-        FROM irs_eo_ca
+        FROM irs_eo_bmf
         WHERE substr(activity, 1, 3) != '000'
     `).run();
 
@@ -18,7 +18,7 @@ const populateActivities = db.transaction(() => {
     db.prepare(`
         INSERT INTO organization_activity (ein, activity_code, ordering)
         SELECT ein, substr(activity, 4, 3), 2
-        FROM irs_eo_ca
+        FROM irs_eo_bmf
         WHERE substr(activity, 4, 3) != '000'
     `).run();
 
@@ -26,7 +26,7 @@ const populateActivities = db.transaction(() => {
     db.prepare(`
         INSERT INTO organization_activity (ein, activity_code, ordering)
         SELECT ein, substr(activity, 7, 3), 3
-        FROM irs_eo_ca
+        FROM irs_eo_bmf
         WHERE substr(activity, 7, 3) != '000'
     `).run();
 });

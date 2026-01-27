@@ -5,7 +5,7 @@ function populateSoccerNonprofits(db = defaultDb) {
 
   const insert = db.prepare(`
     INSERT OR IGNORE INTO soccer_nonprofits (ein)
-    SELECT ein FROM irs_eo_ca
+    SELECT ein FROM irs_eo_bmf
     WHERE 
       name LIKE '%soccer%' OR sort_name LIKE '%soccer%' OR
       name LIKE '%futbol%' OR sort_name LIKE '%futbol%' OR

@@ -37,7 +37,7 @@ node scripts/download_irs_data.js
 ```
 
 **Step 2b: Load Data**
-Parses the CSV and populates the `irs_eo_ca` table.
+Parses the CSV and populates the `irs_eo_bmf` table.
 
 ```bash
 node scripts/load_irs_data.js

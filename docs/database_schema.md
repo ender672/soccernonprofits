@@ -4,7 +4,7 @@ This document describes the database schema used in the project. The schema is d
 
 ## Main Tables
 
-### `irs_eo_ca`
+### `irs_eo_bmf`
 This table stores the main Exempt Organization data. It is based on the IRS EO BMF extract.
 
 | Column | Description |
@@ -43,7 +43,7 @@ This table identifies organizations specifically identified as soccer-related no
 
 | Column | Description |
 | :--- | :--- |
-| `ein` | **Primary Key**. References `irs_eo_ca(ein)`. |
+| `ein` | **Primary Key**. References `irs_eo_bmf(ein)`. |
 
 ### `irs_990_financials`
 This table stores high-level financial summary data from Form 990, 990-EZ, or 990-PF.
@@ -93,17 +93,17 @@ This table stores compensation details for individual officers, directors, trust
 | `other_compensation` | Other compensation from the organization and related organizations. |
 
 ### `organization_activity`
-This table normalizes the `activity` column from `irs_eo_ca` by breaking it down into individual codes.
+This table normalizes the `activity` column from `irs_eo_bmf` by breaking it down into individual codes.
 
 | Column | Description |
 | :--- | :--- |
-| `ein` | **Primary Key**. References `irs_eo_ca(ein)`. |
+| `ein` | **Primary Key**. References `irs_eo_bmf(ein)`. |
 | `ordering` | **Primary Key**. The position of the activity code (1, 2, or 3). |
 | `activity_code` | Corresponds to `eo_activity(code)`. (Note: Not a strict reference due to legacy codes in source data). |
 
 ## Reference Tables
 
-These tables provide descriptions for the codes used in `irs_eo_ca`.
+These tables provide descriptions for the codes used in `irs_eo_bmf`.
 
 ### `eo_affiliation`
 *   **1**: Central - National/Regional/Geographic grouping (no group exemption)
@@ -208,7 +208,7 @@ Mapping of Subsection and Classification codes to descriptions. (Partial list of
 *   ... (See full EO Info documentation for all codes)
 
 ### `eo_activity`
-Reference table for activity codes. Note that the `activity` column in the `irs_eo_ca` table contains three of these 3-digit codes concatenated together (e.g., "001000000").
+Reference table for activity codes. Note that the `activity` column in the `irs_eo_bmf` table contains three of these 3-digit codes concatenated together (e.g., "001000000").
 
 Codes formerly used to reflect organization's purposes (obsolete, replaced by NTEE). Examples:
 *   **001-029**: Religious Activities
