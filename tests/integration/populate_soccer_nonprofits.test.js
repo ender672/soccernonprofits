@@ -135,6 +135,19 @@ test('matches standalone SC: Just SC', () => {
   assert.strictEqual(isSoccer(), true);
 });
 
+// Positive Matches - Spaced F C
+test('matches spaced F C: F C Stars', () => {
+  insertNonprofit('F C Stars', 'STARS');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), true);
+});
+
+test('matches spaced F C: Rapid Fire F C', () => {
+  insertNonprofit('Rapid Fire F C', 'RAPID FIRE');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), true);
+});
+
 // Negative Matches
 test('ignores: Basketball Association', () => {
   insertNonprofit('Basketball Association', 'BASKETBALL ASSOC');
@@ -187,6 +200,42 @@ test('ignores embedded SC: School District', () => {
 
 test('ignores embedded FC: Offcenter Art', () => {
   insertNonprofit('Offcenter Art', 'OFFCENTER');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores: Fairview Heights Medical Group SC', () => {
+  insertNonprofit('Fairview Heights Medical Group SC', 'FAIRVIEW MEDICAL');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores: FC CornerStone Christian Academy', () => {
+  insertNonprofit('FC CornerStone Christian Academy', 'CORNERSTONE ACADEMY');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores spaced FC false positive: H D F C', () => {
+  insertNonprofit('Henry St H D F C', 'HENRY ST');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores spaced FC false positive: U F C W', () => {
+  insertNonprofit('U F C W Local 1459', 'UFCW');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores spaced FC false positive: A F C', () => {
+  insertNonprofit('Quality A F C Home', 'QUALITY');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('ignores spaced FC false positive: F C C', () => {
+  insertNonprofit('First Christian Church F C C', 'FCC');
   populateSoccerNonprofits(db);
   assert.strictEqual(isSoccer(), false);
 });
