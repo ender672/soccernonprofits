@@ -3,17 +3,21 @@ const assert = require('node:assert');
 const path = require('node:path');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
-const { populateSoccerNonprofits } = require('../../scripts/populate_soccer_nonprofits');
+const { populateSoccerNonprofits } = require('./populate');
 
-const SCHEMA_PATH = path.resolve('src/db/schema.sql');
-const SCHEMA = fs.readFileSync(SCHEMA_PATH, 'utf8');
+const BMF_SCHEMA_PATH = path.resolve(__dirname, '../irs_bmf/schema.sql');
+const SOCCER_SCHEMA_PATH = path.resolve(__dirname, 'schema.sql');
+
+const BMF_SCHEMA = fs.readFileSync(BMF_SCHEMA_PATH, 'utf8');
+const SOCCER_SCHEMA = fs.readFileSync(SOCCER_SCHEMA_PATH, 'utf8');
 const TEST_EIN = '123456789';
 
 // --- Helper Functions ---
 
 const setupTestDb = () => {
   const db = new Database(':memory:');
-  db.exec(SCHEMA);
+  db.exec(BMF_SCHEMA);
+  db.exec(SOCCER_SCHEMA);
   return db;
 };
 

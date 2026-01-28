@@ -1,6 +1,18 @@
+const fs = require('fs');
+const path = require('path');
 const { db: defaultDb } = require('../src/db/index');
 
+// Load schema
+const schemaPath = path.resolve(__dirname, 'schema.sql');
+const schema = fs.readFileSync(schemaPath, 'utf8');
+
+// Ensure the table exists in the default database
+defaultDb.exec(schema);
+
 function populateSoccerNonprofits(db = defaultDb) {
+  // Ensure we are working with the correct schema if a different db instance is passed (e.g. tests)
+  // Although typically tests handle their own schema setup.
+  
   db.prepare('DELETE FROM soccer_nonprofits').run();
 
   const insert = db.prepare(`
@@ -61,7 +73,8 @@ function populateSoccerNonprofits(db = defaultDb) {
     AND name NOT LIKE '%& SC'      -- Catches MATHEMATICS & SC
   `);
 
-  insert.run();
+  const result = insert.run();
+  console.log(`Populated soccer_nonprofits with ${result.changes} entries.`);
 }
 
 if (require.main === module) {
