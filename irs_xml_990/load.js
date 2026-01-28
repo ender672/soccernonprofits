@@ -7,8 +7,21 @@ const { XMLParser } = require('fast-xml-parser');
 const { EventEmitter } = require('events');
 
 const DB_PATH = path.join(__dirname, '../data/app.db');
-const DATA_DIR = path.join(__dirname, '../data/raw/2024_990');
-const INDEX_FILE = path.join(DATA_DIR, 'index_2024.csv');
+
+const args = process.argv.slice(2);
+const limitArg = args.find(arg => arg.startsWith('--limit='));
+const LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : Infinity;
+
+const yearArg = args.find(arg => !arg.startsWith('--'));
+const YEAR = yearArg ? parseInt(yearArg) : 2024;
+
+if (isNaN(YEAR)) {
+    console.error("Invalid year provided.");
+    process.exit(1);
+}
+
+const DATA_DIR = path.join(__dirname, `../data/raw/${YEAR}_990`);
+const INDEX_FILE = path.join(DATA_DIR, `index_${YEAR}.csv`);
 const BATCH_SIZE = 100; // Transaction batch size
 
 const db = new Database(DB_PATH);
@@ -46,19 +59,7 @@ const insertFinancials = db.prepare(`
     )
 `);
 
-const insertCompensation = db.prepare(`
-    INSERT INTO irs_990_compensation (
-        object_id, ein, name, title, hours_per_week, 
-        compensation_org, compensation_related, other_compensation
-    ) VALUES (
-        @object_id, @ein, @name, @title, @hours_per_week,
-        @compensation_org, @compensation_related, @other_compensation
-    )
-`);
 
-const args = process.argv.slice(2);
-const limitArg = args.find(arg => arg.startsWith('--limit='));
-const LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : Infinity;
 
 async function main() {
     // 1. Load soccer EINs

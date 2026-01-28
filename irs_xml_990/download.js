@@ -4,7 +4,15 @@ const { Readable } = require('stream');
 const { finished } = require('stream/promises');
 
 // Configuration
-const YEAR = 2024;
+const args = process.argv.slice(2);
+const yearArg = args.find(arg => !arg.startsWith('--'));
+const YEAR = yearArg ? parseInt(yearArg) : 2024;
+
+if (isNaN(YEAR)) {
+    console.error("Invalid year provided.");
+    process.exit(1);
+}
+
 const BASE_URL = `https://apps.irs.gov/pub/epostcard/990/xml/${YEAR}`;
 const DATA_DIR = path.resolve(__dirname, `../data/raw/${YEAR}_990`);
 

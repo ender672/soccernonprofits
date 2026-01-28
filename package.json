@@ -13,7 +13,9 @@
     "ref:download": "node irs_eo_info/download.js",
     "ref:import": "node irs_eo_info/load.js",
     "soccer:populate": "node scripts/populate_soccer_nonprofits.js",
-    "pipeline": "npm run db:init && npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate"
+    "data:990:download": "node irs_xml_990/download.js",
+    "data:990:load": "node irs_xml_990/load.js",
+    "pipeline": "npm run db:init && npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate && npm run data:990:download && npm run data:990:load"
   },
   "keywords": [],
   "author": "",

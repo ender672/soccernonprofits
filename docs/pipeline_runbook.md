@@ -77,6 +77,24 @@ Filters the main dataset for soccer-related organizations based on name keywords
 node scripts/populate_soccer_nonprofits.js
 ```
 
+### 5. Process Financial Data (Form 990 XML)
+
+Downloads and loads detailed financial data from IRS Form 990 XML returns.
+
+**Step 5a: Download Data**
+Downloads the index and XML files for a specific year (defaults to 2024).
+
+```bash
+node irs_xml_990/download.js [YEAR]
+```
+
+**Step 5b: Load Data**
+Parses the XML files and populates financial/compensation tables for organizations in the `soccer_nonprofits` list.
+
+```bash
+node irs_xml_990/load.js [YEAR]
+```
+
 ## Full Pipeline Command
 
 You can run the entire pipeline in sequence using the `npm` script:
@@ -93,6 +111,8 @@ Alternatively, you can run the individual scripts via npm:
 4.  `npm run ref:download`
 5.  `npm run ref:import`
 6.  `npm run soccer:populate`
+7.  `npm run data:990:download`
+8.  `npm run data:990:load`
 
 ## Manual Execution (Direct Node Commands)
 
@@ -105,7 +125,9 @@ node irs_bmf/load.js && \
 node irs_bmf/normalize_activities.js && \
 node irs_eo_info/download.js && \
 node irs_eo_info/load.js && \
-node scripts/populate_soccer_nonprofits.js
+node scripts/populate_soccer_nonprofits.js && \
+node irs_xml_990/download.js && \
+node irs_xml_990/load.js
 ```
 
 ## Troubleshooting

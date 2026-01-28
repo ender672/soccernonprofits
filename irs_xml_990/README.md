@@ -12,10 +12,11 @@ It operates as an autonomous unit within the pipeline.
 ## Usage
 
 ### 1. Download Data
-Run the download script to fetch the raw data into `data/raw/{YEAR}_990`.
+Run the download script to fetch the raw data into `data/raw/{YEAR}_990`. You can optionally specify the year (default is 2024).
 
 ```bash
-node irs_xml_990/download.js
+node irs_xml_990/download.js [YEAR]
+# Example: node irs_xml_990/download.js 2025
 ```
 
 ### 2. Load Data
@@ -23,7 +24,8 @@ Run the load script to process the XML files and populate the database.
 Note: Currently, this script filters for organizations present in the `soccer_nonprofits` table.
 
 ```bash
-node irs_xml_990/load.js
+node irs_xml_990/load.js [YEAR]
+# Example: node irs_xml_990/load.js 2025
 ```
 
 ## Data Sources
