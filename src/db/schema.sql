@@ -59,9 +59,3 @@ CREATE TABLE IF NOT EXISTS irs_990_compensation (
 -- (Moved to irs_eo_info/schema.sql)
 
 
-CREATE TABLE IF NOT EXISTS organization_activity (
-    ein TEXT,
-    activity_code TEXT,
-    ordering INTEGER,
-    PRIMARY KEY (ein, ordering)
-);

@@ -30,17 +30,24 @@ node scripts/init_db.js
 Downloads and loads the main dataset of California exempt organizations.
 
 **Step 2a: Download Data**
-Downloads `eo_ca.csv` from the IRS website.
+Downloads `eo1.csv`...`eo4.csv` from the IRS website.
 
 ```bash
-node scripts/download_irs_data.js
+node irs_bmf/download.js
 ```
 
 **Step 2b: Load Data**
 Parses the CSV and populates the `irs_eo_bmf` table.
 
 ```bash
-node scripts/load_irs_data.js
+node irs_bmf/load.js
+```
+
+**Step 2c: Normalize Activities**
+Populates the `organization_activity` table from `irs_eo_bmf`.
+
+```bash
+node irs_bmf/normalize_activities.js
 ```
 
 ### 3. Process IRS Reference Data
@@ -93,8 +100,9 @@ If you prefer running the scripts directly:
 
 ```bash
 node scripts/init_db.js && \
-node scripts/download_irs_data.js && \
-node scripts/load_irs_data.js && \
+node irs_bmf/download.js && \
+node irs_bmf/load.js && \
+node irs_bmf/normalize_activities.js && \
 node irs_eo_info/download.js && \
 node irs_eo_info/load.js && \
 node scripts/populate_soccer_nonprofits.js

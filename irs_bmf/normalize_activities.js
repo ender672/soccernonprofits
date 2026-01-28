@@ -1,4 +1,11 @@
+const fs = require('fs');
+const path = require('path');
 const { db } = require('../src/db');
+
+// Initialize module schema to ensure organization_activity table exists
+const schemaPath = path.resolve(__dirname, 'schema.sql');
+const schema = fs.readFileSync(schemaPath, 'utf8');
+db.exec(schema);
 
 console.log('Populating organization_activity table...');
 

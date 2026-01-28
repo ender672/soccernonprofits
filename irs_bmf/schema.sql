@@ -28,3 +28,10 @@ CREATE TABLE IF NOT EXISTS irs_eo_bmf (
     ntee_cd TEXT,
     sort_name TEXT
 );
+
+CREATE TABLE IF NOT EXISTS organization_activity (
+    ein TEXT,
+    activity_code TEXT,
+    ordering INTEGER,
+    PRIMARY KEY (ein, ordering)
+);
