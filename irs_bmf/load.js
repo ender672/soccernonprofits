@@ -5,6 +5,11 @@ const { db } = require('../src/db/index');
 
 const rawDir = path.resolve(__dirname, '../data/raw');
 
+// Initialize module schema
+const schemaPath = path.resolve(__dirname, 'schema.sql');
+const schema = fs.readFileSync(schemaPath, 'utf8');
+db.exec(schema);
+
 async function loadFile(filePath) {
   console.log(`Importing ${path.basename(filePath)}...`);
 
