@@ -18,6 +18,11 @@ db.pragma('temp_store = MEMORY');
 
 // db.pragma('foreign_keys = OFF'); // Already in src/db/index.js
 
+// Initialize module schema
+const schemaPath = path.resolve(__dirname, 'schema.sql');
+const schema = fs.readFileSync(schemaPath, 'utf8');
+db.exec(schema);
+
 const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: "@_"
