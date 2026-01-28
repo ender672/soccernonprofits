@@ -4,6 +4,11 @@ const assert = require('assert');
 const { execSync } = require('child_process');
 const { db } = require('../src/db/index');
 
+// Initialize module schema
+const schemaPath = path.resolve(__dirname, 'schema.sql');
+const schema = fs.readFileSync(schemaPath, 'utf8');
+db.exec(schema);
+
 const PDF_PATH = path.resolve(__dirname, '../data/raw/eo-info.pdf');
 const TXT_PATH = path.resolve(__dirname, '../data/raw/eo-info.txt');
 

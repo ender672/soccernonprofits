@@ -9,8 +9,8 @@
     "db:init": "node scripts/init_db.js",
     "data:download": "node scripts/download_irs_data.js",
     "data:load": "node scripts/load_irs_data.js",
-    "ref:download": "node scripts/download_eo_info.js",
-    "ref:import": "node scripts/import_eo_info.js",
+    "ref:download": "node irs_eo_info/download.js",
+    "ref:import": "node irs_eo_info/load.js",
     "soccer:populate": "node scripts/populate_soccer_nonprofits.js",
     "pipeline": "npm run db:init && npm run data:download && npm run data:load && npm run ref:download && npm run ref:import && npm run soccer:populate"
   },

@@ -51,14 +51,14 @@ Downloads and parses the "EO Info" PDF to create lookup tables for codes (NTEE, 
 Downloads `eo-info.pdf`.
 
 ```bash
-node scripts/download_eo_info.js
+node irs_eo_info/download.js
 ```
 
 **Step 3b: Import Reference Codes**
 Converts the PDF to text and parses it into various lookup tables (`eo_ntee`, `eo_activity`, etc.).
 
 ```bash
-node scripts/import_eo_info.js
+node irs_eo_info/load.js
 ```
 *Note: This step requires `pdftotext`.*
 
@@ -95,8 +95,8 @@ If you prefer running the scripts directly:
 node scripts/init_db.js && \
 node scripts/download_irs_data.js && \
 node scripts/load_irs_data.js && \
-node scripts/download_eo_info.js && \
-node scripts/import_eo_info.js && \
+node irs_eo_info/download.js && \
+node irs_eo_info/load.js && \
 node scripts/populate_soccer_nonprofits.js
 ```
 
