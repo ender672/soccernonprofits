@@ -1,7 +1,4 @@
-# Soccer Nonprofits
-
-## Overview
-This project builds a database of soccer nonprofits with financial data.
+# Gemini Instructions
 
 ## Prerequisites
 * Use node.js v22 and don't worry about backwards compatibility.
@@ -26,21 +23,3 @@ It is okay to hard-code values in code. The only time that this isn't okay is if
 
 ### Idempotency
 Make sure that scripts can be re-run after crashing, or re-run multiple times, and that the data will still be correct.
-
-## Project Structure
-
-docs/                   # Documentation
-└── database_schema.md  # Detailed database schema and column definitions
-data/                   # Data storage (.gitignored)
-├── raw/                # Temporary download location for raw files
-└── app.db              # The SQLite3 database file
-irs_bmf/                # IRS Business Master File (BMF) data pipeline
-irs_eo_info/            # IRS Exempt Organization Reference data pipeline
-irs_xml_990/            # IRS Form 990 (XML) data pipeline
-soccer_nonprofits/      # Logic for identifying and processing soccer nonprofits
-src/                    # Reusable code modules
-├── db/                 # Database connection and models
-│   └── index.js        # DB connection setup
-└── utils/              # Helpers
-.gitignore
-package.json
