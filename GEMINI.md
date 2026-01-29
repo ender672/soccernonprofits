@@ -22,6 +22,9 @@ Don't add logging. Output should be reserved for exceptions only.
 ### Hard Coding is Okay
 It is okay to hard-code values in code. The only time that this isn't okay is if there are production and non-production environments, and we need specific values to differ.
 
+### Idempotency
+Make sure that scripts can be re-run after crashing, or re-run multiple times, and that the data will still be correct.
+
 ## Project Structure
 
 docs/                   # Documentation
