@@ -10,8 +10,8 @@ const yearArg = args.find(arg => !arg.startsWith('--'));
 const YEAR = yearArg ? parseInt(yearArg) : 2024;
 
 if (isNaN(YEAR)) {
-    console.error("Invalid year provided.");
-    process.exit(1);
+  console.error('Invalid year provided.');
+  process.exit(1);
 }
 
 const BASE_URL = `https://apps.irs.gov/pub/epostcard/990/xml/${YEAR}`;
@@ -53,16 +53,16 @@ async function downloadFile(url, destPath) {
 }
 
 async function getBatchIdsFromIndex(indexPath) {
-    console.log('Parsing index file for Batch IDs...');
-    const batchIds = new Set();
-    const parser = fs.createReadStream(indexPath).pipe(parse({ columns: true }));
+  console.log('Parsing index file for Batch IDs...');
+  const batchIds = new Set();
+  const parser = fs.createReadStream(indexPath).pipe(parse({ columns: true }));
 
-    for await (const row of parser) {
-        if (row.XML_BATCH_ID) {
-            batchIds.add(row.XML_BATCH_ID);
-        }
+  for await (const row of parser) {
+    if (row.XML_BATCH_ID) {
+      batchIds.add(row.XML_BATCH_ID);
     }
-    return Array.from(batchIds);
+  }
+  return Array.from(batchIds);
 }
 
 async function main() {
@@ -82,11 +82,11 @@ async function main() {
   console.log('\nStarting download of XML ZIP files...');
   
   for (const batchId of batchIds) {
-      const filename = `${batchId}.zip`;
-      const url = `${BASE_URL}/${filename}`;
-      const destPath = path.join(DATA_DIR, filename);
+    const filename = `${batchId}.zip`;
+    const url = `${BASE_URL}/${filename}`;
+    const destPath = path.join(DATA_DIR, filename);
       
-      await downloadFile(url, destPath);
+    await downloadFile(url, destPath);
   }
 
   console.log('\nDownload process completed.');
