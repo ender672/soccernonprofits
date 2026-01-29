@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const { parse } = require('csv-parse');
-const { execSync } = require('child_process');
+const yauzl = require('yauzl');
 const { XMLParser } = require('fast-xml-parser');
 
 const DB_PATH = path.join(__dirname, '../data/app.db');
@@ -125,73 +125,62 @@ async function main() {
 
 function processZip(zipPath, entries, limit) {
   return new Promise((resolve, reject) => {
-    try {
-      // Get file list using unzip -Z -1 (filenames only)
-      // Increase buffer in case of many files
-      let stdout;
-      try {
-        stdout = execSync(`unzip -Z -1 "${zipPath}"`, { 
-          encoding: 'utf8', 
-          maxBuffer: 50 * 1024 * 1024,
-          stdio: ['ignore', 'pipe', 'ignore'] 
-        });
-      } catch (e) {
-        // unzip returns 1 for warnings. If status is 1, we can use stdout.
-        if (e.status === 1 && e.stdout) {
-          stdout = e.stdout.toString();
-        } else {
-          throw e;
-        }
-      }
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
+      if (err) return reject(err);
 
-      const files = stdout.split('\n').map(f => f.trim()).filter(f => f);
-            
       let processedInZip = 0;
 
-      for (const fileName of files) {
-        if (processedInZip >= limit) break;
+      zipfile.on('close', () => {
+        resolve(processedInZip);
+      });
 
-        // Check if this file is interesting
+      zipfile.on('error', (err) => {
+        reject(err);
+      });
+
+      zipfile.readEntry();
+
+      zipfile.on('entry', (entry) => {
+        if (processedInZip >= limit) {
+          zipfile.close();
+          return;
+        }
+
+        const fileName = entry.fileName;
         const baseName = path.basename(fileName);
         const match = baseName.match(/^(\d+)_public\.xml$/);
-                
-        if (!match) continue;
 
-        const objectId = match[1];
-        if (entries.has(objectId)) {
-          const row = entries.get(objectId);
-                    
-          try {
-            // Extract content to stdout (-p)
-            // Use maxBuffer to handle large XML files (e.g., 50MB limit)
-            let xmlContent;
-            try {
-              xmlContent = execSync(`unzip -p "${zipPath}" "${fileName}"`, { 
-                encoding: 'utf8', 
-                maxBuffer: 50 * 1024 * 1024,
-                stdio: ['ignore', 'pipe', 'ignore'] // Ignore stderr warnings
+        if (match) {
+          const objectId = match[1];
+          if (entries.has(objectId)) {
+            // Found a match, read it
+            zipfile.openReadStream(entry, (err, readStream) => {
+              if (err) return reject(err);
+
+              const chunks = [];
+              readStream.on('data', chunk => chunks.push(chunk));
+              readStream.on('end', () => {
+                const xmlContent = Buffer.concat(chunks);
+                const row = entries.get(objectId);
+                try {
+                  processXml(xmlContent, row);
+                  processedInZip++;
+                  zipfile.readEntry(); // Next entry
+                } catch (e) {
+                  zipfile.close();
+                  reject(new Error(`Error processing ${fileName} in ${zipPath}: ${e.message}`));
+                }
               });
-            } catch (e) {
-              if (e.status === 1 && e.stdout) {
-                xmlContent = e.stdout.toString();
-              } else {
-                throw e;
-              }
-            }
-                        
-            processXml(xmlContent, row);
-            processedInZip++;
-          } catch (e) {
-            // Propagate error to fail fast
-            throw new Error(`Error processing ${fileName} in ${zipPath}: ${e.message}`);
+              readStream.on('error', (err) => reject(err));
+            });
+            return;
           }
         }
-      }
-            
-      resolve(processedInZip);
-    } catch (err) {
-      reject(err);
-    }
+
+        // Not a match, next
+        zipfile.readEntry();
+      });
+    });
   });
 }
 
