@@ -106,6 +106,12 @@ This table normalizes the `activity` column from `irs_eo_bmf` by breaking it dow
 These tables provide descriptions for the codes used in `irs_eo_bmf`.
 
 ### `eo_affiliation`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **1**: Central - National/Regional/Geographic grouping (no group exemption)
 *   **2**: Intermediate - National/Regional/Geographic grouping (no group exemption)
 *   **3**: Independent - Independent organization or auxiliary
@@ -115,11 +121,23 @@ These tables provide descriptions for the codes used in `irs_eo_bmf`.
 *   **9**: Subordinate - Subordinate in a group ruling
 
 ### `eo_deductibility`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **1**: Contributions are deductible.
 *   **2**: Contributions are not deductible.
 *   **4**: Contributions are deductible by treaty (foreign organizations).
 
 ### `eo_foundation`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **00**: All organizations except 501(c)(3)
 *   **02**: Private operating foundation exempt from paying excise taxes on investment income
 *   **03**: Private operating foundation (other)
@@ -140,6 +158,12 @@ These tables provide descriptions for the codes used in `irs_eo_bmf`.
 *   **24**: 509(a)(3) Type III not functionally integrated
 
 ### `eo_organization_type`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **1**: Corporation
 *   **2**: Trust
 *   **3**: Co-operative
@@ -147,13 +171,32 @@ These tables provide descriptions for the codes used in `irs_eo_bmf`.
 *   **5**: Association
 
 ### `eo_status`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **01**: Unconditional Exemption
 *   **02**: Conditional Exemption
 *   **12**: Trust described in section 4947(a)(2) of the Internal Revenue Code
 *   **25**: Organization terminating its private foundation status under section 507(b)(1)(B) of the Code
 
-### `eo_asset` / `eo_income`
-Codes representing ranges for Assets and Income.
+### `eo_asset`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
+### `eo_income`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
+Codes representing ranges for Assets and Income (shared values).
 
 *   **0**: 0
 *   **1**: 1 to 9,999
@@ -167,6 +210,12 @@ Codes representing ranges for Assets and Income.
 *   **9**: 50,000,000 to greater
 
 ### `eo_filing_requirement`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **01**: 990 (all other) or 990EZ return
 *   **02**: 990 - Required to file Form 990-N - Income less than $50,000 per year
 *   **03**: 990 - Group return
@@ -178,11 +227,26 @@ Codes representing ranges for Assets and Income.
 *   **00**: 990 - Not required to file (all other)
 
 ### `eo_pf_filing_requirement`
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **1**: 990-PF return
 *   **0**: No 990-PF return
 
 ### `eo_subsection_classification`
-Mapping of Subsection and Classification codes to descriptions. (Partial list of common codes)
+
+Mapping of Subsection and Classification codes to descriptions.
+
+| Column | Description |
+| :--- | :--- |
+| `subsection_code` | **Primary Key**. |
+| `classification_code` | **Primary Key**. |
+| `description` | Description. |
+
+(Partial list of common codes)
 
 *   **01 / 1**: Government Instrumentality
 *   **02 / 1**: Title-Holding Corporation
@@ -208,7 +272,13 @@ Mapping of Subsection and Classification codes to descriptions. (Partial list of
 *   ... (See full EO Info documentation for all codes)
 
 ### `eo_activity`
+
 Reference table for activity codes. Note that the `activity` column in the `irs_eo_bmf` table contains three of these 3-digit codes concatenated together (e.g., "001000000").
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
 
 Codes formerly used to reflect organization's purposes (obsolete, replaced by NTEE). Examples:
 *   **001-029**: Religious Activities
@@ -218,7 +288,14 @@ Codes formerly used to reflect organization's purposes (obsolete, replaced by NT
 *   ... (See full EO Info documentation for all codes)
 
 ### `eo_ntee`
+
 National Taxonomy of Exempt Entities (NTEE) Code.
+
+| Column | Description |
+| :--- | :--- |
+| `code` | **Primary Key**. |
+| `description` | Description. |
+
 *   **A**: Arts, Culture and Humanities
 *   **B**: Education
 *   **C**: Environment
