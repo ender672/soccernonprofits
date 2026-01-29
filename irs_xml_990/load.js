@@ -2,9 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const { parse } = require('csv-parse');
-const yauzl = require('yauzl');
+const { execSync } = require('child_process');
 const { XMLParser } = require('fast-xml-parser');
-const { EventEmitter } = require('events');
 
 const DB_PATH = path.join(__dirname, '../data/app.db');
 
@@ -22,14 +21,11 @@ if (isNaN(YEAR)) {
 
 const DATA_DIR = path.join(__dirname, `../data/raw/${YEAR}_990`);
 const INDEX_FILE = path.join(DATA_DIR, `index_${YEAR}.csv`);
-const BATCH_SIZE = 100; // Transaction batch size
 
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = MEMORY');
 db.pragma('synchronous = OFF');
 db.pragma('temp_store = MEMORY');
-
-// db.pragma('foreign_keys = OFF'); // Already in src/db/index.js
 
 // Initialize module schema
 const schemaPath = path.resolve(__dirname, 'schema.sql');
@@ -59,7 +55,13 @@ const insertFinancials = db.prepare(`
     )
 `);
 
-
+const insertCompensation = db.prepare(`
+    INSERT INTO irs_990_compensation (
+        object_id, ein, name, title, hours_per_week, compensation_org, compensation_related, other_compensation
+    ) VALUES (
+        @object_id, @ein, @name, @title, @hours_per_week, @compensation_org, @compensation_related, @other_compensation
+    )
+`);
 
 async function main() {
     // 1. Load soccer EINs
@@ -107,8 +109,7 @@ async function main() {
 
         const zipPath = path.join(DATA_DIR, `${batchId.toUpperCase()}.zip`);
         if (!fs.existsSync(zipPath)) {
-            console.warn(`Zip file not found: ${zipPath}`);
-            continue;
+            throw new Error(`Zip file not found: ${zipPath}`);
         }
 
         console.log(`Processing batch: ${batchId} (${entries.size} target entries)...`);
@@ -122,82 +123,82 @@ async function main() {
 
 function processZip(zipPath, entries, limit) {
     return new Promise((resolve, reject) => {
-        let processedInZip = 0;
+        try {
+            // Get file list using unzip -Z -1 (filenames only)
+            // Increase buffer in case of many files
+            let stdout;
+            try {
+                stdout = execSync(`unzip -Z -1 "${zipPath}"`, { 
+                    encoding: 'utf8', 
+                    maxBuffer: 50 * 1024 * 1024,
+                    stdio: ['ignore', 'pipe', 'ignore'] 
+                });
+            } catch (e) {
+                // unzip returns 1 for warnings. If status is 1, we can use stdout.
+                if (e.status === 1 && e.stdout) {
+                    stdout = e.stdout.toString();
+                } else {
+                    throw e;
+                }
+            }
 
-        yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
-            if (err) return reject(err);
-
+            const files = stdout.split('\n').map(f => f.trim()).filter(f => f);
+            
+            let processedInZip = 0;
+            
             db.exec('BEGIN');
 
-            zipfile.readEntry();
+            for (const fileName of files) {
+                if (processedInZip >= limit) break;
 
-            zipfile.on('entry', (entry) => {
-                if (processedInZip >= limit) {
-                    db.exec('COMMIT');
-                    zipfile.close();
-                    resolve(processedInZip);
-                    return;
-                }
-
-                if (/\/$/.test(entry.fileName)) {
-                    zipfile.readEntry();
-                    return;
-                }
-
-                const fileName = path.basename(entry.fileName);
-                const match = fileName.match(/^(\d+)_public\.xml$/);
+                // Check if this file is interesting
+                const baseName = path.basename(fileName);
+                const match = baseName.match(/^(\d+)_public\.xml$/);
                 
-                if (match) {
-                    const objectId = match[1];
-                    if (entries.has(objectId)) {
-                        const row = entries.get(objectId);
-                        
-                        zipfile.openReadStream(entry, (err, readStream) => {
-                            if (err) {
-                                console.error(`Error reading ${entry.fileName}:`, err);
-                                zipfile.readEntry();
-                                return;
+                if (!match) continue;
+
+                const objectId = match[1];
+                if (entries.has(objectId)) {
+                    const row = entries.get(objectId);
+                    
+                    try {
+                        // Extract content to stdout (-p)
+                        // Use maxBuffer to handle large XML files (e.g., 50MB limit)
+                        let xmlContent;
+                        try {
+                             xmlContent = execSync(`unzip -p "${zipPath}" "${fileName}"`, { 
+                                encoding: 'utf8', 
+                                maxBuffer: 50 * 1024 * 1024,
+                                stdio: ['ignore', 'pipe', 'ignore'] // Ignore stderr warnings
+                            });
+                        } catch (e) {
+                            if (e.status === 1 && e.stdout) {
+                                xmlContent = e.stdout.toString();
+                            } else {
+                                throw e;
                             }
-                            
-                            const chunks = [];
-                            readStream.on('data', chunk => chunks.push(chunk));
-                            readStream.on('end', () => {
-                                const xmlContent = Buffer.concat(chunks).toString('utf8');
-                                try {
-                                    processXml(xmlContent, row);
-                                    processedInZip++;
-                                    
-                                    if (processedInZip % 1000 === 0) {
-                                        db.exec('COMMIT');
-                                        db.exec('BEGIN');
-                                    }
-                                } catch (e) {
-                                    console.error(`Error processing ${objectId}:`, e.message);
-                                }
-                                zipfile.readEntry();
-                            });
-                            readStream.on('error', (err) => {
-                                console.error(`Stream error ${entry.fileName}:`, err);
-                                zipfile.readEntry();
-                            });
-                        });
-                        return;
+                        }
+                        
+                        processXml(xmlContent, row);
+                        processedInZip++;
+                        
+                        if (processedInZip % 1000 === 0) {
+                            db.exec('COMMIT');
+                            db.exec('BEGIN');
+                        }
+                    } catch (e) {
+                         // Propagate error to fail fast
+                         throw new Error(`Error processing ${fileName} in ${zipPath}: ${e.message}`);
                     }
                 }
-                
-                zipfile.readEntry();
-            });
-
-            zipfile.on('end', () => {
-                db.exec('COMMIT');
-                resolve(processedInZip);
-            });
+            }
             
-            zipfile.on('error', (err) => {
-                db.exec('ROLLBACK');
-                reject(err);
-            });
-        });
+            db.exec('COMMIT');
+            resolve(processedInZip);
+        } catch (err) {
+            if (db.inTransaction) db.exec('ROLLBACK');
+            reject(err);
+        }
     });
 }
 
@@ -215,27 +216,32 @@ function processXml(xmlContent, row) {
     const parsed = parser.parse(xmlContent);
     const returnData = parsed.Return;
     
-    if (!returnData) return;
+    if (!returnData) {
+        throw new Error(`Missing <Return> element in XML for Object ID: ${row.OBJECT_ID}`);
+    }
 
     const header = returnData.ReturnHeader;
     const data = returnData.ReturnData;
     const returnType = row.RETURN_TYPE;
 
+    if (!data) {
+        throw new Error(`Missing <ReturnData> element in XML for Object ID: ${row.OBJECT_ID}`);
+    }
+
     if (returnType === '990') {
         const doc = data.IRS990;
-        if (doc) {
-            financials = extract990(doc);
-            compensation = extractCompensation990(doc);
-        }
+        if (!doc) throw new Error(`Missing <IRS990> element for Object ID: ${row.OBJECT_ID}`);
+        financials = extract990(doc);
+        compensation = extractCompensation990(doc);
     } else if (returnType === '990EZ') {
         const doc = data.IRS990EZ;
-        if (doc) {
-            financials = extract990EZ(doc);
-            compensation = extractCompensation990EZ(doc);
-        }
+        if (!doc) throw new Error(`Missing <IRS990EZ> element for Object ID: ${row.OBJECT_ID}`);
+        financials = extract990EZ(doc);
+        compensation = extractCompensation990EZ(doc);
     } else if (returnType === '990PF') {
          const doc = data.IRS990PF;
-         if (doc) financials = extract990PF(doc);
+         if (!doc) throw new Error(`Missing <IRS990PF> element for Object ID: ${row.OBJECT_ID}`);
+         financials = extract990PF(doc);
     }
 
     // Common Header Info
@@ -404,4 +410,7 @@ function extract990PF(doc) {
     };
 }
 
-main().catch(console.error);
+main().catch(err => {
+    console.error(err);
+    process.exit(1);
+});
