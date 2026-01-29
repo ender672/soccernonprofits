@@ -147,8 +147,6 @@ function processZip(zipPath, entries, limit) {
       const files = stdout.split('\n').map(f => f.trim()).filter(f => f);
             
       let processedInZip = 0;
-            
-      db.exec('BEGIN');
 
       for (const fileName of files) {
         if (processedInZip >= limit) break;
@@ -183,11 +181,6 @@ function processZip(zipPath, entries, limit) {
                         
             processXml(xmlContent, row);
             processedInZip++;
-                        
-            if (processedInZip % 1000 === 0) {
-              db.exec('COMMIT');
-              db.exec('BEGIN');
-            }
           } catch (e) {
             // Propagate error to fail fast
             throw new Error(`Error processing ${fileName} in ${zipPath}: ${e.message}`);
@@ -195,10 +188,8 @@ function processZip(zipPath, entries, limit) {
         }
       }
             
-      db.exec('COMMIT');
       resolve(processedInZip);
     } catch (err) {
-      if (db.inTransaction) db.exec('ROLLBACK');
       reject(err);
     }
   });
