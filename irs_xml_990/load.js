@@ -63,6 +63,8 @@ const insertCompensation = db.prepare(`
     )
 `);
 
+const deleteCompensation = db.prepare('DELETE FROM irs_990_compensation WHERE object_id = ?');
+
 async function main() {
   // 1. Load soccer EINs
   console.log('Fetching soccer nonprofit EINs...');
@@ -268,6 +270,8 @@ function processXml(xmlContent, row) {
   });
 
   insertFinancials.run(financials);
+
+  deleteCompensation.run(row.OBJECT_ID);
     
   for (const comp of compensation) {
     insertCompensation.run({

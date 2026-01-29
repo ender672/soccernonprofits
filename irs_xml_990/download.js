@@ -59,7 +59,7 @@ async function getBatchIdsFromIndex(indexPath) {
 
   for await (const row of parser) {
     if (row.XML_BATCH_ID) {
-      batchIds.add(row.XML_BATCH_ID);
+      batchIds.add(row.XML_BATCH_ID.toUpperCase());
     }
   }
   return Array.from(batchIds);

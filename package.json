@@ -6,16 +6,15 @@
   "scripts": {
     "test": "node --test tests/integration/*.test.js",
     "lint": "eslint .",
-    "db:init": "node scripts/init_db.js",
     "data:download": "node irs_bmf/download.js",
     "data:load": "node irs_bmf/load.js",
     "data:normalize": "node irs_bmf/normalize_activities.js",
     "ref:download": "node irs_eo_info/download.js",
     "ref:import": "node irs_eo_info/load.js",
-    "soccer:populate": "node scripts/populate_soccer_nonprofits.js",
+    "soccer:populate": "node soccer_nonprofits/populate.js",
     "data:990:download": "node irs_xml_990/download.js",
     "data:990:load": "node irs_xml_990/load.js",
-    "pipeline": "npm run db:init && npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate && npm run data:990:download && npm run data:990:load"
+    "pipeline": "npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate && node irs_xml_990/download.js 2024 && node irs_xml_990/load.js 2024 && node irs_xml_990/download.js 2025 && node irs_xml_990/load.js 2025"
   },
   "keywords": [],
   "author": "",
