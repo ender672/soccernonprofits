@@ -14,8 +14,9 @@
     "soccer:populate": "node soccer_nonprofits/populate.js",
     "data:990:download": "node irs_xml_990/download.js",
     "data:990:fix": "node irs_xml_990/fix_zips.js",
+    "data:990:repack": "node irs_xml_990/repack_zips.js",
     "data:990:load": "node irs_xml_990/load.js",
-    "pipeline": "npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate && node irs_xml_990/download.js 2024 && node irs_xml_990/fix_zips.js 2024 && node irs_xml_990/load.js 2024 && node irs_xml_990/download.js 2025 && node irs_xml_990/fix_zips.js 2025 && node irs_xml_990/load.js 2025"
+    "pipeline": "npm run data:download && npm run data:load && npm run data:normalize && npm run ref:download && npm run ref:import && npm run soccer:populate && node irs_xml_990/download.js 2024 && node irs_xml_990/fix_zips.js 2024 && node irs_xml_990/repack_zips.js 2024 && node irs_xml_990/load.js 2024 && node irs_xml_990/download.js 2025 && node irs_xml_990/fix_zips.js 2025 && node irs_xml_990/repack_zips.js 2025 && node irs_xml_990/load.js 2025"
   },
   "keywords": [],
   "author": "",

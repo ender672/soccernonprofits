@@ -1,4 +1,6 @@
 # Soccer Nonprofits
+
+## Overview
 This project builds a database of soccer nonprofits with financial data.
 
 ## Prerequisites
@@ -12,7 +14,7 @@ Every feature of this application has its own directory. Inside, it has its own 
 ### Prioritize Debuggability
 Make the application easy to debug and troubleshoot.
 
-* If any unexpected conditions occur, thrown an immediate exception with a backtrace. Don't catch exceptions.
+* If any unexpected conditions occur, throw an immediate exception with a backtrace. Don't catch exceptions.
 * Actively test for unexpected conditions at runtime and throw exceptions when they occur. i.e. assert.
 * Don't worry about friendly user messages.
 
@@ -32,6 +34,10 @@ docs/                   # Documentation
 data/                   # Data storage (.gitignored)
 ├── raw/                # Temporary download location for raw files
 └── app.db              # The SQLite3 database file
+irs_bmf/                # IRS Business Master File (BMF) data pipeline
+irs_eo_info/            # IRS Exempt Organization Reference data pipeline
+irs_xml_990/            # IRS Form 990 (XML) data pipeline
+soccer_nonprofits/      # Logic for identifying and processing soccer nonprofits
 src/                    # Reusable code modules
 ├── db/                 # Database connection and models
 │   └── index.js        # DB connection setup
