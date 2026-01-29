@@ -7,6 +7,8 @@ This document describes the database schema used in the project. The schema is d
 ### `irs_eo_bmf`
 This table stores the main Exempt Organization data. It is based on the IRS EO BMF extract.
 
+**Responsible Module:** `irs_bmf`
+
 | Column | Description |
 | :--- | :--- |
 | `ein` | **Primary Key**. Employer Identification Number (EIN). A nine-digit number assigned by the IRS. |
@@ -41,12 +43,16 @@ This table stores the main Exempt Organization data. It is based on the IRS EO B
 ### `soccer_nonprofits`
 This table identifies organizations specifically identified as soccer-related nonprofits.
 
+**Responsible Module:** `soccer_nonprofits`
+
 | Column | Description |
 | :--- | :--- |
 | `ein` | **Primary Key**. References `irs_eo_bmf(ein)`. |
 
 ### `irs_990_financials`
 This table stores high-level financial summary data from Form 990, 990-EZ, or 990-PF.
+
+**Responsible Module:** `irs_xml_990`
 
 | Column | Description |
 | :--- | :--- |
@@ -80,6 +86,8 @@ This table stores high-level financial summary data from Form 990, 990-EZ, or 99
 ### `irs_990_compensation`
 This table stores compensation details for individual officers, directors, trustees, and key employees.
 
+**Responsible Module:** `irs_xml_990`
+
 | Column | Description |
 | :--- | :--- |
 | `id` | **Primary Key**. Auto-incrementing identifier. |
@@ -95,6 +103,8 @@ This table stores compensation details for individual officers, directors, trust
 ### `organization_activity`
 This table normalizes the `activity` column from `irs_eo_bmf` by breaking it down into individual codes.
 
+**Responsible Module:** `irs_bmf`
+
 | Column | Description |
 | :--- | :--- |
 | `ein` | **Primary Key**. References `irs_eo_bmf(ein)`. |
@@ -103,7 +113,7 @@ This table normalizes the `activity` column from `irs_eo_bmf` by breaking it dow
 
 ## Reference Tables
 
-These tables provide descriptions for the codes used in `irs_eo_bmf`.
+These tables provide descriptions for the codes used in `irs_eo_bmf`. All reference tables are managed by the `irs_eo_info` module.
 
 ### `eo_affiliation`
 
