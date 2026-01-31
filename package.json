@@ -17,6 +17,7 @@
     "irs_xml_990:repack_zips": "node irs_xml_990/repack_zips.js",
     "irs_xml_990:load": "node irs_xml_990/load.js",
     "report:generate": "node report_generator/generate.js",
+    "report:generate_details": "node report_generator/generate_detail_pages.js",
     "pipeline": "npm run irs_bmf:download && npm run irs_bmf:load && npm run irs_bmf:normalize_activities && npm run irs_eo_info:download && npm run irs_eo_info:load && npm run soccer_nonprofits:populate && npm run irs_xml_990:download -- 2024 && npm run irs_xml_990:fix_zips -- 2024 && npm run irs_xml_990:repack_zips -- 2024 && npm run irs_xml_990:load -- 2024 && npm run irs_xml_990:download -- 2025 && npm run irs_xml_990:fix_zips -- 2025 && npm run irs_xml_990:repack_zips -- 2025 && npm run irs_xml_990:load -- 2025"
   },
   "keywords": [],
