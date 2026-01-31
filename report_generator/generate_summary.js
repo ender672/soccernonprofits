@@ -72,7 +72,10 @@ function generateReport() {
         <h1>Soccer Non-Profits</h1>
         <div class="header-actions">
             <p style="margin: 0;">All soccer-related non-profits sorted alphabetically (from IRS Business Master File).</p>
-            <a href="soccer_nonprofits.csv" class="download-btn" download>Download CSV</a>
+            <div>
+                <a href="high_compensation.html" class="download-btn" style="background-color: #3498db; margin-right: 10px;">View High Compensation Report</a>
+                <a href="soccer_nonprofits.csv" class="download-btn" download>Download CSV</a>
+            </div>
         </div>
         <table>
             <thead>

@@ -18,6 +18,8 @@
     "irs_xml_990:load": "node irs_xml_990/load.js",
     "report:generate_summary": "node report_generator/generate_summary.js",
     "report:generate_details": "node report_generator/generate_detail_pages.js",
+    "report:generate_high_compensation": "node report_generator/generate_high_compensation.js",
+    "report:deploy": "netlify deploy --dir=report_generator/public --prod",
     "pipeline": "npm run irs_bmf:download && npm run irs_bmf:load && npm run irs_bmf:normalize_activities && npm run irs_eo_info:download && npm run irs_eo_info:load && npm run soccer_nonprofits:populate && npm run irs_xml_990:download -- 2024 && npm run irs_xml_990:fix_zips -- 2024 && npm run irs_xml_990:repack_zips -- 2024 && npm run irs_xml_990:load -- 2024 && npm run irs_xml_990:download -- 2025 && npm run irs_xml_990:fix_zips -- 2025 && npm run irs_xml_990:repack_zips -- 2025 && npm run irs_xml_990:load -- 2025"
   },
   "keywords": [],
@@ -32,6 +34,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "eslint": "^9.39.2",
-    "globals": "^17.1.0"
+    "globals": "^17.1.0",
+    "netlify-cli": "^23.14.0"
   }
 }
