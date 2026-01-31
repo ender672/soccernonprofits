@@ -3,10 +3,21 @@
 This module handles the downloading, parsing, and storage of IRS Form 990 XML data.
 It operates as an autonomous unit within the pipeline.
 
+## Prerequisites
+
+In addition to the Node.js dependencies listed in `package.json`, this module requires the following system utilities to be installed and available in your PATH:
+
+*   `zip`: Used for repairing and repacking archive files.
+*   `unzip`: Used for testing archive integrity and extracting files.
+
+These are typically available on most Linux distributions (e.g., `sudo apt-get install zip unzip`) and macOS.
+
 ## Structure
 
 *   `download.js`: Downloads the raw XML ZIP files and the index CSV from the IRS website for the configured year (default 2024).
-*   `load.js`: Parses the downloaded XML files and extracts financial and compensation data into the database.
+*   `fix_zips.js`: Checks the integrity of downloaded ZIP files using `unzip`. Attempts to repair corrupted archives using `zip -FF`.
+*   `repack_zips.js`: Checks if ZIP files are compatible with the streaming parser (`yauzl`). If not (e.g., using Deflate64 or incompatible compression), it repacks them using standard Deflate compression.
+*   `load.js`: Parses the downloaded (and potentially fixed/repacked) XML files and extracts financial and compensation data into the database.
 *   `schema.sql`: Defines the database tables (`irs_990_financials`, `irs_990_compensation`) used by this module.
 
 ## Usage
@@ -19,7 +30,18 @@ node irs_xml_990/download.js [YEAR]
 # Example: node irs_xml_990/download.js 2025
 ```
 
-### 2. Load Data
+### 2. Fix and Repack ZIPs (Recommended)
+Before loading, it is highly recommended to run the fix and repack scripts to ensure all downloaded archives are valid and readable by the parser.
+
+```bash
+# Check for corruption and attempt repairs
+node irs_xml_990/fix_zips.js [YEAR]
+
+# Ensure compression method compatibility
+node irs_xml_990/repack_zips.js [YEAR]
+```
+
+### 3. Load Data
 Run the load script to process the XML files and populate the database.
 Note: Currently, this script filters for organizations present in the `soccer_nonprofits` table.
 
