@@ -29,8 +29,8 @@ function populateSoccerNonprofits(db = defaultDb) {
       name LIKE 'f c %' OR name LIKE '% f c %' OR name LIKE '% f c' OR
       sort_name LIKE 'f c %' OR sort_name LIKE '% f c %' OR sort_name LIKE '% f c' OR
 
-      name LIKE 'sc %' OR name LIKE '% sc %' OR name LIKE '% sc' OR name = 'sc' OR
-      sort_name LIKE 'sc %' OR sort_name LIKE '% sc %' OR sort_name LIKE '% sc' OR sort_name = 'sc' OR
+      ((name LIKE 'sc %' OR name LIKE '% sc %' OR name LIKE '% sc' OR name = 'sc' OR
+      sort_name LIKE 'sc %' OR sort_name LIKE '% sc %' OR sort_name LIKE '% sc' OR sort_name = 'sc') AND state != 'SC') OR
 
       ntee_cd = 'N64'
     )

@@ -21,9 +21,9 @@ const setupTestDb = () => {
   return db;
 };
 
-const insertNonprofit = (name, sort_name, ntee_cd = null) => 
-  db.prepare('INSERT INTO irs_eo_bmf (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt) VALUES (?, ?, ?, ?, 0, 0, 0)')
-    .run(TEST_EIN, name, sort_name, ntee_cd);
+const insertNonprofit = (name, sort_name, ntee_cd = null, state = 'NY') => 
+  db.prepare('INSERT INTO irs_eo_bmf (ein, name, sort_name, ntee_cd, asset_amt, income_amt, revenue_amt, state) VALUES (?, ?, ?, ?, 0, 0, 0, ?)')
+    .run(TEST_EIN, name, sort_name, ntee_cd, state);
 
 const isSoccer = () => !!db.prepare('SELECT 1 FROM soccer_nonprofits WHERE ein = ?').get(TEST_EIN);
 
@@ -311,4 +311,24 @@ test('ignores HD FC: 573 Warren Street HD FC', () => {
   insertNonprofit('573 Warren Street HD FC', 'WARREN', 'L200');
   populateSoccerNonprofits(db);
   assert.strictEqual(isSoccer(), false);
+});
+
+// State SC Tests
+
+test('ignores SC match if in SC state: South Carolina Foundation SC', () => {
+  insertNonprofit('South Carolina Foundation SC', 'SC FOUNDATION', null, 'SC');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), false);
+});
+
+test('matches SC match if in SC state but has Soccer: South Carolina Soccer SC', () => {
+  insertNonprofit('South Carolina Soccer SC', 'SC SOCCER', null, 'SC');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), true);
+});
+
+test('matches SC match if not in SC state: Manhattan SC', () => {
+  insertNonprofit('Manhattan SC', 'MANHATTAN', null, 'NY');
+  populateSoccerNonprofits(db);
+  assert.strictEqual(isSoccer(), true);
 });
