@@ -126,7 +126,8 @@ function generateReport() {
             if (lastSortColumn === columnIndex) {
                 sortDirection *= -1;
             } else {
-                sortDirection = 1;
+                // Default to descending for Income (5) and Assets (6)
+                sortDirection = (columnIndex === 5 || columnIndex === 6) ? -1 : 1;
                 lastSortColumn = columnIndex;
             }
 
