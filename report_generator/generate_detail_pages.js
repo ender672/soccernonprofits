@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 function generateDetailPages() {
-  const detailsDir = path.join(__dirname, 'details');
+  const detailsDir = path.join(__dirname, 'public', 'details');
   if (!fs.existsSync(detailsDir)) {
     fs.mkdirSync(detailsDir, { recursive: true });
   }

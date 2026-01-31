@@ -19,6 +19,11 @@ function generateReport() {
 
   const rows = db.prepare(query).all();
 
+  const outputDir = path.join(__dirname, 'public');
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true });
+  }
+
   // Generate CSV
   const csvHeaders = ['EIN', 'Name', 'Sort Name', 'City', 'State', 'Income', 'Assets'];
   const csvRows = rows.map(row => {
@@ -33,8 +38,8 @@ function generateReport() {
     ].join(',');
   });
   const csvContent = [csvHeaders.join(','), ...csvRows].join('\n');
-  fs.writeFileSync(path.join(__dirname, 'soccer_nonprofits.csv'), csvContent);
-  console.log(`CSV generated successfully at ${path.join(__dirname, 'soccer_nonprofits.csv')}`);
+  fs.writeFileSync(path.join(outputDir, 'soccer_nonprofits.csv'), csvContent);
+  console.log(`CSV generated successfully at ${path.join(outputDir, 'soccer_nonprofits.csv')}`);
 
   const html = `
 <!DOCTYPE html>
@@ -149,8 +154,8 @@ function generateReport() {
 </html>
   `;
 
-  fs.writeFileSync(path.join(__dirname, 'index.html'), html);
-  console.log(`Report generated successfully at ${path.join(__dirname, 'index.html')}`);
+  fs.writeFileSync(path.join(outputDir, 'index.html'), html);
+  console.log(`Report generated successfully at ${path.join(outputDir, 'index.html')}`);
 }
 
 if (require.main === module) {
