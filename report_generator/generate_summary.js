@@ -7,7 +7,6 @@ function generateReport() {
     SELECT 
       b.ein,
       b.name,
-      b.sort_name,
       b.city,
       b.state,
       b.income_amt,
@@ -25,13 +24,12 @@ function generateReport() {
   }
 
   // Generate CSV
-  const csvHeaders = ['EIN', 'Name', 'Sort Name', 'City', 'State', 'Income', 'Assets'];
+  const csvHeaders = ['EIN', 'Name', 'City', 'State', 'Income', 'Assets'];
   const csvRows = rows.map(row => {
     return [
       row.ein,
-      `"${(row.name || '').replace(/"/g, '""')}"`,
-      `"${(row.sort_name || '').replace(/"/g, '""')}"`,
-      `"${(row.city || '').replace(/"/g, '""')}"`,
+      `"${(row.name || '').replaceAll('"', '""')}"`,
+      `"${(row.city || '').replaceAll('"', '""')}"`,
       row.state,
       row.income_amt || 0,
       row.asset_amt || 0
@@ -82,23 +80,27 @@ function generateReport() {
                 <tr>
                     <th onclick="sortTable(0)">EIN</th>
                     <th onclick="sortTable(1)">Name</th>
-                    <th onclick="sortTable(2)">Sort Name</th>
-                    <th onclick="sortTable(3)">City</th>
-                    <th onclick="sortTable(4)">State</th>
-                    <th class="numeric" onclick="sortTable(5)">Income ($)</th>
-                    <th class="numeric" onclick="sortTable(6)">Assets ($)</th>
+                    <th onclick="sortTable(2)">City</th>
+                    <th onclick="sortTable(3)">State</th>
+                    <th class="numeric" onclick="sortTable(4)">Income ($)</th>
+                    <th class="numeric" onclick="sortTable(5)">Assets ($)</th>
                 </tr>
             </thead>
             <tbody>
                 ${rows.map(row => `
                     <tr>
-                        <td class="ein">${row.ein}</td>
-                        <td><a href="details/${row.ein}.html">${row.name}</a></td>
-                        <td>${row.sort_name || ''}</td>
-                        <td>${row.city}</td>
-                        <td>${row.state}</td>
-                        <td class="numeric">${(row.income_amt || 0).toLocaleString()}</td>
-                        <td class="numeric">${(row.asset_amt || 0).toLocaleString()}</td>
+                        <td class="ein">
+${row.ein}</td>
+                        <td><a href="details/${row.ein}.html">
+${row.name}</a></td>
+                        <td>
+${row.city}</td>
+                        <td>
+${row.state}</td>
+                        <td class="numeric">
+${(row.income_amt || 0).toLocaleString()}</td>
+                        <td class="numeric">
+${(row.asset_amt || 0).toLocaleString()}</td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -119,9 +121,8 @@ function generateReport() {
                         cells[1].innerText.trim(),
                         cells[2].innerText.trim(),
                         cells[3].innerText.trim(),
-                        cells[4].innerText.trim(),
-                        parseFloat(cells[5].innerText.replace(/,/g, '')) || 0,
-                        parseFloat(cells[6].innerText.replace(/,/g, '')) || 0
+                        parseFloat(cells[4].innerText.replace(/,/g, '')) || 0,
+                        parseFloat(cells[5].innerText.replace(/,/g, '')) || 0
                     ]
                 };
             });
@@ -134,8 +135,8 @@ function generateReport() {
             if (lastSortColumn === columnIndex) {
                 sortDirection *= -1;
             } else {
-                // Default to descending for Income (5) and Assets (6)
-                sortDirection = (columnIndex === 5 || columnIndex === 6) ? -1 : 1;
+                // Default to descending for Income (4) and Assets (5)
+                sortDirection = (columnIndex === 4 || columnIndex === 5) ? -1 : 1;
                 lastSortColumn = columnIndex;
             }
 
@@ -155,7 +156,7 @@ function generateReport() {
     </script>
 </body>
 </html>
-  `;
+  `
 
   fs.writeFileSync(path.join(outputDir, 'index.html'), html);
   console.log(`Report generated successfully at ${path.join(outputDir, 'index.html')}`);
