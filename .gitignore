@@ -8,3 +8,4 @@ data/
 # Report Generator Artifacts
 report_generator/index.html
 report_generator/*.csv
+report_generator/details/

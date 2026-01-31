@@ -58,6 +58,8 @@ function generateReport() {
         .download-btn { display: inline-block; padding: 8px 16px; background-color: #27ae60; color: white; text-decoration: none; border-radius: 4px; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
         .download-btn:hover { background-color: #2ecc71; }
         .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        a { color: #2980b9; text-decoration: none; }
+        a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -83,7 +85,7 @@ function generateReport() {
                 ${rows.map(row => `
                     <tr>
                         <td class="ein">${row.ein}</td>
-                        <td>${row.name}</td>
+                        <td><a href="details/${row.ein}.html">${row.name}</a></td>
                         <td>${row.sort_name || ''}</td>
                         <td>${row.city}</td>
                         <td>${row.state}</td>
