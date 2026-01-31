@@ -10,4 +10,5 @@ This project builds a database of soccer nonprofits with financial data.
 *   `irs_eo_info/`: IRS Exempt Organization Reference data pipeline.
 *   `irs_xml_990/`: IRS Form 990 (XML) data pipeline.
 *   `soccer_nonprofits/`: Logic for identifying and processing soccer nonprofits.
-*   `src/`: Reusable code modules (DB connection, common helpers).
+*   `report_generator/`: Generates static HTML reports from the database.
+*   `src/`: Reusable code modules (DB connection).
