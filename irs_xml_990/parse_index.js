@@ -34,6 +34,10 @@ const EXPECTED_COLUMNS = [
 ];
 
 async function main() {
+  console.log('Loading soccer nonprofit EINs...');
+  const soccerEins = new Set(db.prepare('SELECT ein FROM soccer_nonprofits').all().map(r => r.ein));
+  console.log(`Targeting ${soccerEins.size} soccer nonprofits.`);
+
   console.log(`Processing index file: ${INDEX_FILE}`);
   
   const insertStmt = db.prepare(`
@@ -49,6 +53,7 @@ async function main() {
   }));
 
   let count = 0;
+  let skipped = 0;
   let batch = [];
   const BATCH_SIZE = 1000;
 
@@ -70,6 +75,11 @@ async function main() {
   });
 
   for await (const record of parser) {
+    if (!soccerEins.has(record.EIN)) {
+      skipped++;
+      continue;
+    }
+
     // 1. Assert Columns
     // csv-parse guarantees keys exist if columns: true is set and header matches, 
     // but we want to be sure no extra or missing keys if the file changes format.
@@ -126,7 +136,7 @@ async function main() {
     count += batch.length;
   }
 
-  console.log(`Successfully processed ${count} records into irs_990_index.`);
+  console.log(`Successfully processed ${count} soccer records into irs_990_index (skipped ${skipped} non-soccer).`);
 }
 
 main().catch(err => {
