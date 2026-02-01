@@ -19,8 +19,8 @@ async function run(db, indexFile, year, silent = false) {
   
   const insertStmt = db.prepare(`
     INSERT OR REPLACE INTO irs_990_index 
-    (return_id, filing_type, ein, tax_period, sub_date, taxpayer_name, return_type, dln, object_id, xml_batch_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (return_id, filing_type, ein, tax_period, sub_date, sub_year, taxpayer_name, return_type, dln, object_id, xml_batch_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const parser = fs.createReadStream(indexFile).pipe(parse({
@@ -42,6 +42,7 @@ async function run(db, indexFile, year, silent = false) {
         record.EIN,
         record.TAX_PERIOD,
         record.SUB_DATE,
+        record.SUB_YEAR,
         record.TAXPAYER_NAME,
         record.RETURN_TYPE,
         record.DLN,
@@ -71,25 +72,41 @@ async function run(db, indexFile, year, silent = false) {
     assert.match(record.EIN, /^\d{9}$/, `Row ${count + 1}: EIN should be 9 digits, got "${record.EIN}"`);
     assert.match(record.TAX_PERIOD, /^\d{6}$/, `Row ${count + 1}: TAX_PERIOD should be YYYYMM, got "${record.TAX_PERIOD}"`);
 
-    let subDateYear = record.SUB_DATE;
-    if (subDateYear.includes('/')) {
-      const match = subDateYear.match(/\/(\d{4})(\s|$)/);
-      if (match) {
-        subDateYear = match[1];
-      }
-    } else if (subDateYear.includes('-')) {
-      const match = subDateYear.match(/^(\d{4})-\d{2}-\d{2}/);
-      if (match) {
-        subDateYear = match[1];
+    const rawSubDate = record.SUB_DATE;
+    let subYear = null;
+    let normalizedSubDate = rawSubDate;
+
+    // Try parsing as a full date/time first (e.g. "1/28/2019 8:00:04 AM")
+    if (rawSubDate.includes('/') || rawSubDate.includes('-')) {
+      const parsedDate = new Date(rawSubDate);
+      if (!isNaN(parsedDate.getTime())) {
+        subYear = parsedDate.getFullYear();
+        // Normalize to YYYY-MM-DD HH:MM:SS if it looks like a full timestamp
+        if (rawSubDate.includes(':')) {
+          normalizedSubDate = parsedDate.toISOString().replace('T', ' ').replace(/\..+/, '');
+        } else {
+          // Just a date
+          normalizedSubDate = parsedDate.toISOString().split('T')[0];
+        }
       }
     }
 
-    if (subDateYear === '9999') {
-      subDateYear = year.toString();
+    // Fallback/Validation for year
+    if (!subYear) {
+      const match = rawSubDate.match(/(\d{4})/);
+      if (match) {
+        subYear = parseInt(match[1]);
+      }
     }
 
-    assert.match(subDateYear, /^\d{4}$/, `Row ${count + 1}: SUB_DATE (year) should be 4 digits, got "${subDateYear}" from "${record.SUB_DATE}"`);
-    record.SUB_DATE = subDateYear;
+    if (subYear === 9999 || !subYear) {
+      subYear = year;
+    }
+
+    assert.ok(subYear >= 2000 && subYear <= 2100, `Row ${count + 1}: Invalid year ${subYear} from SUB_DATE "${rawSubDate}"`);
+    
+    record.SUB_DATE = normalizedSubDate;
+    record.SUB_YEAR = subYear;
 
     assert.ok(typeof record.TAXPAYER_NAME === 'string', `Row ${count + 1}: TAXPAYER_NAME should be string`);
     assert.ok(typeof record.RETURN_TYPE === 'string' && record.RETURN_TYPE.length > 0, `Row ${count + 1}: RETURN_TYPE should be non-empty string`);

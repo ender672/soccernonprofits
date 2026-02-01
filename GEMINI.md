@@ -3,6 +3,9 @@
 ## Prerequisites
 * Use node.js v22 and don't worry about backwards compatibility.
 
+## SQLite3 Database
+The sqlite3 database is located in data/app.db
+
 ## Coding Standards
 
 ### Each Feature is its own Vertical Slice

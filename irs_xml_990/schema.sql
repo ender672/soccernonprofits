@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS irs_990_index (
     ein TEXT,
     tax_period TEXT,
     sub_date TEXT,
+    sub_year INTEGER,
     taxpayer_name TEXT,
     return_type TEXT,
     dln TEXT,
