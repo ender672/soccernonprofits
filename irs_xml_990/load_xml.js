@@ -2,68 +2,27 @@ const fs = require('fs');
 const path = require('path');
 const yauzl = require('yauzl');
 const { XMLParser } = require('fast-xml-parser');
-const { db } = require('../src/db');
-
-const args = process.argv.slice(2);
-const limitArg = args.find(arg => arg.startsWith('--limit='));
-const LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : Infinity;
-
-const yearArg = args.find(arg => !arg.startsWith('--'));
-const YEAR = yearArg ? parseInt(yearArg) : 2025;
-
-if (isNaN(YEAR)) {
-  console.error('Invalid year provided.');
-  process.exit(1);
-}
-
-const DATA_DIR = path.resolve(__dirname, `../data/raw/${YEAR}_990`);
 
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_'
 });
 
-const insertFinancials = db.prepare(`
-    INSERT OR REPLACE INTO irs_990_financials (
-        object_id, ein, tax_year, tax_period_begin, tax_period_end, return_ts, return_type,
-        gross_receipts, contributions_grants, program_service_revenue, investment_income,
-        other_revenue, total_revenue, grants_paid, benefits_paid, salaries_comp,
-        fundraising_expenses, other_expenses, total_expenses, revenue_less_expenses,
-        total_assets_boy, total_assets_eoy, total_liabilities_boy, total_liabilities_eoy,
-        net_assets_boy, net_assets_eoy
-    ) VALUES (
-        @object_id, @ein, @tax_year, @tax_period_begin, @tax_period_end, @return_ts, @return_type,
-        @gross_receipts, @contributions_grants, @program_service_revenue, @investment_income,
-        @other_revenue, @total_revenue, @grants_paid, @benefits_paid, @salaries_comp,
-        @fundraising_expenses, @other_expenses, @total_expenses, @revenue_less_expenses,
-        @total_assets_boy, @total_assets_eoy, @total_liabilities_boy, @total_liabilities_eoy,
-        @net_assets_boy, @net_assets_eoy
-    )
-`);
+async function run(db, dataDir, year, limit = Infinity, silent = false) {
+  const log = (...args) => { if (!silent) console.log(...args); };
+  const warn = (...args) => { if (!silent) console.warn(...args); };
 
-const insertCompensation = db.prepare(`
-    INSERT INTO irs_990_compensation (
-        object_id, ein, name, title, hours_per_week, compensation_org, compensation_related, other_compensation
-    ) VALUES (
-        @object_id, @ein, @name, @title, @hours_per_week, @compensation_org, @compensation_related, @other_compensation
-    )
-`);
+  log(`Processing XML files for year ${year}...`);
 
-const deleteCompensation = db.prepare('DELETE FROM irs_990_compensation WHERE object_id = ?');
-
-async function main() {
-  console.log(`Processing XML files for year ${YEAR}...`);
-
-  // Fetch all entries for the year from the index table
-  // We filter by xml_batch_id starting with YEAR to be safe, 
-  // though the user might want a specific subset.
+  // Fetch all entries for the year from the index table, explicitly joining with soccer_nonprofits
   const entries = db.prepare(`
-    SELECT * FROM irs_990_index 
-    WHERE xml_batch_id LIKE ? 
-    AND return_type IN ('990', '990EZ', '990PF')
-  `).all(`${YEAR}%`);
+    SELECT idx.* FROM irs_990_index idx
+    JOIN soccer_nonprofits sn ON idx.ein = sn.ein
+    WHERE idx.xml_batch_id LIKE ? 
+    AND idx.return_type IN ('990', '990EZ', '990PF')
+  `).all(`${year}%`);
 
-  console.log(`Found ${entries.size || entries.length} target entries in irs_990_index for ${YEAR}.`);
+  log(`Found ${entries.length} target entries in irs_990_index for ${year}.`);
 
   // Group by batch ID
   const batchMap = new Map();
@@ -76,27 +35,60 @@ async function main() {
     batchMap.get(batchId).push(entry);
   }
 
+  const insertFinancials = db.prepare(`
+      INSERT OR REPLACE INTO irs_990_financials (
+          object_id, ein, tax_year, tax_period_begin, tax_period_end, return_ts, return_type,
+          gross_receipts, contributions_grants, program_service_revenue, investment_income,
+          other_revenue, total_revenue, grants_paid, benefits_paid, salaries_comp,
+          fundraising_expenses, other_expenses, total_expenses, revenue_less_expenses,
+          total_assets_boy, total_assets_eoy, total_liabilities_boy, total_liabilities_eoy,
+          net_assets_boy, net_assets_eoy
+      ) VALUES (
+          @object_id, @ein, @tax_year, @tax_period_begin, @tax_period_end, @return_ts, @return_type,
+          @gross_receipts, @contributions_grants, @program_service_revenue, @investment_income,
+          @other_revenue, @total_revenue, @grants_paid, @benefits_paid, @salaries_comp,
+          @fundraising_expenses, @other_expenses, @total_expenses, @revenue_less_expenses,
+          @total_assets_boy, @total_assets_eoy, @total_liabilities_boy, @total_liabilities_eoy,
+          @net_assets_boy, @net_assets_eoy
+      )
+  `);
+
+  const insertCompensation = db.prepare(`
+      INSERT INTO irs_990_compensation (
+          object_id, ein, name, title, hours_per_week, compensation_org, compensation_related, other_compensation
+      ) VALUES (
+          @object_id, @ein, @name, @title, @hours_per_week, @compensation_org, @compensation_related, @other_compensation
+      )
+  `);
+
+  const deleteCompensation = db.prepare('DELETE FROM irs_990_compensation WHERE object_id = ?');
+
   let processedTotal = 0;
   for (const [batchId, batchEntries] of batchMap) {
-    if (processedTotal >= LIMIT) break;
+    if (processedTotal >= limit) break;
 
-    const zipPath = path.join(DATA_DIR, `${batchId.toUpperCase()}.zip`);
+    const zipPath = path.join(dataDir, `${batchId.toUpperCase()}.zip`);
     if (!fs.existsSync(zipPath)) {
-      console.warn(`Zip file not found: ${zipPath}. Skipping.`);
+      warn(`Zip file not found: ${zipPath}. Skipping.`);
       continue;
     }
 
-    console.log(`Processing batch: ${batchId} (${batchEntries.length} target entries)...`);
+    log(`Processing batch: ${batchId} (${batchEntries.length} target entries)...`);
     const entryMap = new Map(batchEntries.map(e => [e.object_id, e]));
-    const countInBatch = await processZip(zipPath, entryMap, LIMIT - processedTotal);
+    const countInBatch = await processZip(zipPath, entryMap, limit - processedTotal, {
+      insertFinancials,
+      insertCompensation,
+      deleteCompensation
+    });
     processedTotal += countInBatch;
-    console.log(`Total processed so far: ${processedTotal}`);
+    log(`Total processed so far: ${processedTotal}`);
   }
 
-  console.log('Done.');
+  log('Done.');
+  return processedTotal;
 }
 
-function processZip(zipPath, entryMap, limit) {
+function processZip(zipPath, entryMap, limit, statements) {
   return new Promise((resolve, reject) => {
     yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
       if (err) return reject(err);
@@ -114,7 +106,7 @@ function processZip(zipPath, entryMap, limit) {
       zipfile.readEntry();
 
       zipfile.on('entry', (entry) => {
-        if (processedInZip >= limit) {
+        if (processedInZip >= limit || processedInZip >= entryMap.size) {
           zipfile.close();
           return;
         }
@@ -135,7 +127,7 @@ function processZip(zipPath, entryMap, limit) {
                 const xmlContent = Buffer.concat(chunks);
                 const row = entryMap.get(objectId);
                 try {
-                  processXml(xmlContent, row);
+                  processXml(xmlContent, row, statements);
                   processedInZip++;
                   zipfile.readEntry();
                 } catch (e) {
@@ -163,7 +155,8 @@ function getValue(val) {
   return val;
 }
 
-function processXml(xmlContent, row) {
+function processXml(xmlContent, row, statements) {
+  const { insertFinancials, insertCompensation, deleteCompensation } = statements;
   let financials = {};
   let compensation = [];
   const parsed = parser.parse(xmlContent);
@@ -357,7 +350,25 @@ function extract990PF(doc) {
   };
 }
 
-main().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+if (require.main === module) {
+  const { db } = require('../src/db');
+  const args = process.argv.slice(2);
+  const limitArg = args.find(arg => arg.startsWith('--limit='));
+  const LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : Infinity;
+
+  const yearArg = args.find(arg => !arg.startsWith('--'));
+  const YEAR = yearArg ? parseInt(yearArg) : 2025;
+
+  if (isNaN(YEAR)) {
+    console.error('Invalid year provided.');
+    process.exit(1);
+  }
+
+  const DATA_DIR = path.resolve(__dirname, `../data/raw/${YEAR}_990`);
+  run(db, DATA_DIR, YEAR, LIMIT).catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+}
+
+module.exports = { run, processXml, extract990, extract990EZ, extract990PF };
