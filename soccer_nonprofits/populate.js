@@ -74,7 +74,6 @@ function populateSoccerNonprofits(db = defaultDb) {
   `);
 
   const result = insert.run();
-  console.log(`Populated soccer_nonprofits with ${result.changes} entries.`);
 }
 
 if (require.main === module) {
