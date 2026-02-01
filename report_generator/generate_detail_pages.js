@@ -30,10 +30,10 @@ function generateDetailPages() {
     // Group compensation by object_id
     const compByObjectId = {};
     for (const comp of compensation) {
-        if (!compByObjectId[comp.object_id]) {
-            compByObjectId[comp.object_id] = [];
-        }
-        compByObjectId[comp.object_id].push(comp);
+      if (!compByObjectId[comp.object_id]) {
+        compByObjectId[comp.object_id] = [];
+      }
+      compByObjectId[comp.object_id].push(comp);
     }
 
     const html = generateHtml(bmf, financials, compByObjectId);
@@ -41,8 +41,8 @@ function generateDetailPages() {
     
     count++;
     if (count % 500 === 0) {
-        const elapsed = (Date.now() - startTime) / 1000;
-        console.log(`Generated ${count} pages (${(count/elapsed).toFixed(1)} pages/sec)...`);
+      const elapsed = (Date.now() - startTime) / 1000;
+      console.log(`Generated ${count} pages (${(count/elapsed).toFixed(1)} pages/sec)...`);
     }
   }
   console.log(`
@@ -50,16 +50,16 @@ Finished generating ${count} detail pages.`);
 }
 
 function formatCurrency(amount) {
-    if (amount === null || amount === undefined) return 'N/A';
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+  if (amount === null || amount === undefined) return 'N/A';
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 }
 
 function formatDate(dateStr) {
-    if (!dateStr) return '';
-    if (dateStr.length === 6) {
-        return `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}`;
-    }
-    return dateStr;
+  if (!dateStr) return '';
+  if (dateStr.length === 6) {
+    return `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}`;
+  }
+  return dateStr;
 }
 
 function generateHtml(bmf, financials, compByObjectId) {
@@ -165,11 +165,11 @@ function generateHtml(bmf, financials, compByObjectId) {
 }
 
 function renderCompensation(compensationList) {
-    if (!compensationList || compensationList.length === 0) {
-        return '';
-    }
+  if (!compensationList || compensationList.length === 0) {
+    return '';
+  }
     
-    const rows = compensationList.map(comp => `
+  const rows = compensationList.map(comp => `
         <tr>
             <td>${comp.name}</td>
             <td>${comp.title}</td>
@@ -180,7 +180,7 @@ function renderCompensation(compensationList) {
         </tr>
     `).join('');
 
-    return `
+  return `
         <div class="sub-header" style="margin-top: 25px;">Compensation</div>
         <table>
             <thead>

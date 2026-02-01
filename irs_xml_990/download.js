@@ -102,8 +102,8 @@ async function main() {
         }
       }
       if (!foundAnyForMonth) {
-          // Not necessarily an error, just means no data for this month yet or data is sparse.
-          // console.log(`No data found for month ${month}.`);
+        // Not necessarily an error, just means no data for this month yet or data is sparse.
+        // console.log(`No data found for month ${month}.`);
       }
     }
   }

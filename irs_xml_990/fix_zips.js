@@ -24,7 +24,7 @@ for (const file of files) {
   try {
     // Check integrity using unzip -t (test) -q (quiet)
     execSync(`unzip -t -q "${filePath}"`, { stdio: 'ignore' });
-  } catch (err) {
+  } catch {
     // Integrity check failed, attempt to fix
     const tempPath = path.join(DATA_DIR, `fixed_${file}`);
     

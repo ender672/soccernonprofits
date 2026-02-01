@@ -73,7 +73,7 @@ function populateSoccerNonprofits(db = defaultDb) {
     AND name NOT LIKE '%& SC'      -- Catches MATHEMATICS & SC
   `);
 
-  const result = insert.run();
+  insert.run();
 }
 
 if (require.main === module) {

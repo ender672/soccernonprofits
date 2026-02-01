@@ -12,112 +12,113 @@ async function run(db, dataDir, year, limit = Infinity, silent = false) {
   const log = (...args) => { if (!silent) console.log(...args); };
   const warn = (...args) => { if (!silent) console.warn(...args); };
 
-  log(`Processing XML files for year ${year}...`);
+  log(`Processing XML files for year ${year} in ${dataDir}...`);
 
-  // Fetch all entries for the year from the index table, explicitly joining with soccer_nonprofits
+  // 1. Build a map of all target soccer nonprofits for this year/index
   const entries = db.prepare(`
-    SELECT idx.* FROM irs_990_index idx
+    SELECT idx.object_id, idx.ein, idx.return_type 
+    FROM irs_990_index idx
     JOIN soccer_nonprofits sn ON idx.ein = sn.ein
-    WHERE idx.xml_batch_id LIKE ? 
+    WHERE idx.sub_year = ?
     AND idx.return_type IN ('990', '990EZ', '990PF')
-  `).all(`${year}%`);
+  `).all(year);
 
-  log(`Found ${entries.length} target entries in irs_990_index for ${year}.`);
+  log(`Found ${entries.length} target entries in index for year ${year}.`);
+  if (entries.length === 0) return 0;
 
-  // Group by batch ID
-  const batchMap = new Map();
-  for (const entry of entries) {
-    const batchId = entry.xml_batch_id;
-    if (!batchId) continue;
-    if (!batchMap.has(batchId)) {
-      batchMap.set(batchId, []);
-    }
-    batchMap.get(batchId).push(entry);
+  const objectIdMap = new Map(entries.map(e => [e.object_id, e]));
+
+  // 2. Prepare statements
+  const statements = {
+    insertFinancials: db.prepare(`
+        INSERT OR REPLACE INTO irs_990_financials (
+            object_id, ein, tax_year, tax_period_begin, tax_period_end, return_ts, return_type,
+            gross_receipts, contributions_grants, program_service_revenue, investment_income,
+            other_revenue, total_revenue, grants_paid, benefits_paid, salaries_comp,
+            fundraising_expenses, other_expenses, total_expenses, revenue_less_expenses,
+            total_assets_boy, total_assets_eoy, total_liabilities_boy, total_liabilities_eoy,
+            net_assets_boy, net_assets_eoy
+        ) VALUES (
+            @object_id, @ein, @tax_year, @tax_period_begin, @tax_period_end, @return_ts, @return_type,
+            @gross_receipts, @contributions_grants, @program_service_revenue, @investment_income,
+            @other_revenue, @total_revenue, @grants_paid, @benefits_paid, @salaries_comp,
+            @fundraising_expenses, @other_expenses, @total_expenses, @revenue_less_expenses,
+            @total_assets_boy, @total_assets_eoy, @total_liabilities_boy, @total_liabilities_eoy,
+            @net_assets_boy, @net_assets_eoy
+        )
+    `),
+    insertCompensation: db.prepare(`
+        INSERT INTO irs_990_compensation (
+            object_id, ein, name, title, hours_per_week, compensation_org, compensation_related, other_compensation
+        ) VALUES (
+            @object_id, @ein, @name, @title, @hours_per_week, @compensation_org, @compensation_related, @other_compensation
+        )
+    `),
+    deleteCompensation: db.prepare('DELETE FROM irs_990_compensation WHERE object_id = ?')
+  };
+
+  // 3. Find all zip files in the data directory
+  if (!fs.existsSync(dataDir)) {
+    warn(`Data directory not found: ${dataDir}`);
+    return 0;
   }
+  const zipFiles = fs.readdirSync(dataDir)
+    .filter(f => f.toLowerCase().endsWith('.zip'))
+    .map(f => path.join(dataDir, f));
 
-  const insertFinancials = db.prepare(`
-      INSERT OR REPLACE INTO irs_990_financials (
-          object_id, ein, tax_year, tax_period_begin, tax_period_end, return_ts, return_type,
-          gross_receipts, contributions_grants, program_service_revenue, investment_income,
-          other_revenue, total_revenue, grants_paid, benefits_paid, salaries_comp,
-          fundraising_expenses, other_expenses, total_expenses, revenue_less_expenses,
-          total_assets_boy, total_assets_eoy, total_liabilities_boy, total_liabilities_eoy,
-          net_assets_boy, net_assets_eoy
-      ) VALUES (
-          @object_id, @ein, @tax_year, @tax_period_begin, @tax_period_end, @return_ts, @return_type,
-          @gross_receipts, @contributions_grants, @program_service_revenue, @investment_income,
-          @other_revenue, @total_revenue, @grants_paid, @benefits_paid, @salaries_comp,
-          @fundraising_expenses, @other_expenses, @total_expenses, @revenue_less_expenses,
-          @total_assets_boy, @total_assets_eoy, @total_liabilities_boy, @total_liabilities_eoy,
-          @net_assets_boy, @net_assets_eoy
-      )
-  `);
-
-  const insertCompensation = db.prepare(`
-      INSERT INTO irs_990_compensation (
-          object_id, ein, name, title, hours_per_week, compensation_org, compensation_related, other_compensation
-      ) VALUES (
-          @object_id, @ein, @name, @title, @hours_per_week, @compensation_org, @compensation_related, @other_compensation
-      )
-  `);
-
-  const deleteCompensation = db.prepare('DELETE FROM irs_990_compensation WHERE object_id = ?');
+  log(`Found ${zipFiles.length} zip files to scan.`);
 
   let processedTotal = 0;
-  for (const [batchId, batchEntries] of batchMap) {
+
+  // 4. Process each zip file
+  for (const zipPath of zipFiles) {
     if (processedTotal >= limit) break;
+    if (objectIdMap.size === 0) break;
 
-    const zipPath = path.join(dataDir, `${batchId.toUpperCase()}.zip`);
-    if (!fs.existsSync(zipPath)) {
-      warn(`Zip file not found: ${zipPath}. Skipping.`);
-      continue;
-    }
-
-    log(`Processing batch: ${batchId} (${batchEntries.length} target entries)...`);
-    const entryMap = new Map(batchEntries.map(e => [e.object_id, e]));
-    const countInBatch = await processZip(zipPath, entryMap, limit - processedTotal, {
-      insertFinancials,
-      insertCompensation,
-      deleteCompensation
-    });
-    processedTotal += countInBatch;
-    log(`Total processed so far: ${processedTotal}`);
+    log(`Scanning ${path.basename(zipPath)}...`);
+    const countInZip = await processZip(zipPath, objectIdMap, limit - processedTotal, statements);
+    processedTotal += countInZip;
+    
+    // Remove processed IDs from the map to speed up subsequent zip scans
+    // Note: processZip would need to tell us which IDs it found, or we can rely on its side effects.
+    // To keep it simple, we'll just continue scanning. 
+    // If we want to be efficient, we can modify processZip to return the found IDs.
   }
 
-  log('Done.');
+  log(`Done. Total processed: ${processedTotal}`);
   return processedTotal;
 }
 
-function processZip(zipPath, entryMap, limit, statements) {
+function processZip(zipPath, objectIdMap, limit, statements) {
   return new Promise((resolve, reject) => {
     yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
       if (err) return reject(err);
 
       let processedInZip = 0;
+      const foundIdsInThisZip = [];
 
       zipfile.on('close', () => {
+        // Remove found IDs from the map so we don't look for them in other zips
+        for (const id of foundIdsInThisZip) {
+          objectIdMap.delete(id);
+        }
         resolve(processedInZip);
       });
 
-      zipfile.on('error', (err) => {
-        reject(err);
-      });
+      zipfile.on('error', (err) => reject(err));
 
       zipfile.readEntry();
 
       zipfile.on('entry', (entry) => {
-        if (processedInZip >= limit || processedInZip >= entryMap.size) {
+        if (processedInZip >= limit || objectIdMap.size === 0) {
           zipfile.close();
           return;
         }
 
-        const fileName = entry.fileName;
-        const baseName = path.basename(fileName);
-        const match = baseName.match(/^(\d+)_public\.xml$/);
-
+        const match = path.basename(entry.fileName).match(/^(\d+)_public\.xml$/);
         if (match) {
           const objectId = match[1];
-          if (entryMap.has(objectId)) {
+          if (objectIdMap.has(objectId)) {
             zipfile.openReadStream(entry, (err, readStream) => {
               if (err) return reject(err);
 
@@ -125,14 +126,15 @@ function processZip(zipPath, entryMap, limit, statements) {
               readStream.on('data', chunk => chunks.push(chunk));
               readStream.on('end', () => {
                 const xmlContent = Buffer.concat(chunks);
-                const row = entryMap.get(objectId);
+                const row = objectIdMap.get(objectId);
                 try {
                   processXml(xmlContent, row, statements);
                   processedInZip++;
+                  foundIdsInThisZip.push(objectId);
                   zipfile.readEntry();
                 } catch (e) {
                   zipfile.close();
-                  reject(new Error(`Error processing ${fileName} in ${zipPath}: ${e.message}`));
+                  reject(new Error(`Error processing ${entry.fileName} in ${zipPath}: ${e.message}`));
                 }
               });
               readStream.on('error', (err) => reject(err));
@@ -371,4 +373,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { run, processXml, extract990, extract990EZ, extract990PF };
+module.exports = { run, processZip, processXml, extract990, extract990EZ, extract990PF };

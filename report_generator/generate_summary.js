@@ -156,7 +156,7 @@ ${(row.asset_amt || 0).toLocaleString()}</td>
     </script>
 </body>
 </html>
-  `
+  `;
 
   fs.writeFileSync(path.join(outputDir, 'index.html'), html);
   console.log(`Report generated successfully at ${path.join(outputDir, 'index.html')}`);
