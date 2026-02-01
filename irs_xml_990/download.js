@@ -2,7 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
 const { finished } = require('stream/promises');
-const { parse } = require('csv-parse');
 
 // Configuration
 const args = process.argv.slice(2);
@@ -24,6 +23,7 @@ if (!fs.existsSync(DATA_DIR)) {
 
 /**
  * Downloads a file from a URL to a local destination.
+ * Returns true if downloaded, false if skipped/failed (gracefully).
  */
 async function downloadFile(url, destPath) {
   if (fs.existsSync(destPath)) {
@@ -36,7 +36,7 @@ async function downloadFile(url, destPath) {
     const response = await fetch(url);
     if (!response.ok) {
       if (response.status === 404) {
-        console.error(`File not found: ${url}`);
+        console.log(`File not found (likely end of sequence): ${url}`);
         return false;
       }
       throw new Error(`Failed to download ${url}: ${response.status} ${response.statusText}`);
@@ -52,19 +52,6 @@ async function downloadFile(url, destPath) {
   }
 }
 
-async function getBatchIdsFromIndex(indexPath) {
-  console.log('Parsing index file for Batch IDs...');
-  const batchIds = new Set();
-  const parser = fs.createReadStream(indexPath).pipe(parse({ columns: true }));
-
-  for await (const row of parser) {
-    if (row.XML_BATCH_ID) {
-      batchIds.add(row.XML_BATCH_ID.toUpperCase());
-    }
-  }
-  return Array.from(batchIds);
-}
-
 async function main() {
   console.log(`Starting download for ${YEAR} IRS 990 Data...`);
   console.log(`Target Directory: ${DATA_DIR}`);
@@ -74,19 +61,35 @@ async function main() {
   const indexPath = path.join(DATA_DIR, `index_${YEAR}.csv`);
   await downloadFile(indexUrl, indexPath);
 
-  // 2. Parse Index to find Zip Files
-  const batchIds = await getBatchIdsFromIndex(indexPath);
-  console.log(`Found ${batchIds.length} unique batches.`);
+  // Note: We are ignoring the index file and brute-forcing the monthly ZIPs
+  // because the file naming convention is predictable.
 
-  // 3. Download XML Zip Files
-  console.log('\nStarting download of XML ZIP files...');
+  console.log('\nStarting download of Monthly XML ZIP files...');
   
-  for (const batchId of batchIds) {
-    const filename = `${batchId}.zip`;
-    const url = `${BASE_URL}/${filename}`;
-    const destPath = path.join(DATA_DIR, filename);
+  const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+  // Suffixes usually start at A and go up. We check a reasonable range.
+  const suffixes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M']; 
+
+  for (const month of months) {
+    let foundAnyForMonth = false;
+    for (const suffix of suffixes) {
+      const filename = `${YEAR}_TEOS_XML_${month}${suffix}.zip`;
+      const url = `${BASE_URL}/${filename}`;
+      const destPath = path.join(DATA_DIR, filename);
       
-    await downloadFile(url, destPath);
+      const success = await downloadFile(url, destPath);
+      if (success) {
+        foundAnyForMonth = true;
+      } else {
+        // If 'A' fails, likely the month has no data (or future month).
+        // If 'B' fails, likely only 'A' exists. Stop checking suffixes for this month.
+        break; 
+      }
+    }
+    if (!foundAnyForMonth) {
+        // Not necessarily an error, just means no data for this month yet or data is sparse.
+        // console.log(`No data found for month ${month}.`);
+    }
   }
 
   console.log('\nDownload process completed.');
