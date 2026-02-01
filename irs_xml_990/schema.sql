@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS irs_990_compensation (
 );
 
 CREATE TABLE IF NOT EXISTS irs_990_index (
-    return_id TEXT PRIMARY KEY,
+    return_id TEXT,
     filing_type TEXT,
     ein TEXT,
     tax_period TEXT,
@@ -59,6 +59,6 @@ CREATE TABLE IF NOT EXISTS irs_990_index (
     taxpayer_name TEXT,
     return_type TEXT,
     dln TEXT,
-    object_id TEXT,
+    object_id TEXT PRIMARY KEY,
     xml_batch_id TEXT
 );

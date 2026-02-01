@@ -28,9 +28,9 @@ const schema = fs.readFileSync(schemaPath, 'utf8');
 db.exec(schema);
 
 // Strict Validation Constants
-const EXPECTED_COLUMNS = [
+const REQUIRED_COLUMNS = [
   'RETURN_ID', 'FILING_TYPE', 'EIN', 'TAX_PERIOD', 'SUB_DATE', 
-  'TAXPAYER_NAME', 'RETURN_TYPE', 'DLN', 'OBJECT_ID', 'XML_BATCH_ID'
+  'TAXPAYER_NAME', 'RETURN_TYPE', 'DLN', 'OBJECT_ID'
 ];
 
 async function main() {
@@ -69,7 +69,7 @@ async function main() {
         record.RETURN_TYPE,
         record.DLN,
         record.OBJECT_ID,
-        record.XML_BATCH_ID
+        record.XML_BATCH_ID || null
       );
     }
   });
@@ -81,19 +81,15 @@ async function main() {
     }
 
     // 1. Assert Columns
-    // csv-parse guarantees keys exist if columns: true is set and header matches, 
-    // but we want to be sure no extra or missing keys if the file changes format.
-    const keys = Object.keys(record);
-    try {
-        assert.deepStrictEqual(keys, EXPECTED_COLUMNS, `Columns mismatch. Expected ${EXPECTED_COLUMNS.join(',')}, got ${keys.join(',')}`);
-    } catch (e) {
-        console.error(`Row ${count + 1} failed column validation.`);
-        throw e;
+    for (const col of REQUIRED_COLUMNS) {
+        assert.ok(record[col] !== undefined, `Row ${count + 1}: Missing required column ${col}`);
     }
 
     // 2. Assert Data Types and Formats
-    // RETURN_ID: Numeric string
-    assert.match(record.RETURN_ID, /^\d+$/, `Row ${count + 1}: RETURN_ID should be numeric, got "${record.RETURN_ID}"`);
+    // RETURN_ID: Numeric string (if present)
+    if (record.RETURN_ID !== '') {
+        assert.match(record.RETURN_ID, /^\d+$/, `Row ${count + 1}: RETURN_ID should be numeric, got "${record.RETURN_ID}"`);
+    }
     
     // FILING_TYPE: Non-empty string
     assert.ok(typeof record.FILING_TYPE === 'string' && record.FILING_TYPE.length > 0, `Row ${count + 1}: FILING_TYPE should be non-empty string`);
@@ -104,8 +100,23 @@ async function main() {
     // TAX_PERIOD: YYYYMM (6 digits)
     assert.match(record.TAX_PERIOD, /^\d{6}$/, `Row ${count + 1}: TAX_PERIOD should be YYYYMM, got "${record.TAX_PERIOD}"`);
 
-    // SUB_DATE: Numeric/Date string (e.g. 2024). Allowing simple digit check.
-    assert.match(record.SUB_DATE, /^\d+$/, `Row ${count + 1}: SUB_DATE should be numeric, got "${record.SUB_DATE}"`);
+    // SUB_DATE: Numeric/Date string. Extract year if it's a date.
+    let subDateYear = record.SUB_DATE;
+    if (subDateYear.includes('/')) {
+        // Handle M/D/YYYY ...
+        const match = subDateYear.match(/\/(\d{4})(\s|$)/);
+        if (match) {
+            subDateYear = match[1];
+        }
+    }
+
+    // Default nonsense years (like 9999) to the current processing YEAR
+    if (subDateYear === '9999') {
+        subDateYear = YEAR.toString();
+    }
+
+    assert.match(subDateYear, /^\d{4}$/, `Row ${count + 1}: SUB_DATE (year) should be 4 digits, got "${subDateYear}" from "${record.SUB_DATE}"`);
+    record.SUB_DATE = subDateYear;
 
     // TAXPAYER_NAME: String
     assert.ok(typeof record.TAXPAYER_NAME === 'string', `Row ${count + 1}: TAXPAYER_NAME should be string`);
@@ -119,8 +130,10 @@ async function main() {
     // OBJECT_ID: Numeric string (18 digits)
     assert.match(record.OBJECT_ID, /^\d+$/, `Row ${count + 1}: OBJECT_ID should be numeric, got "${record.OBJECT_ID}"`);
 
-    // XML_BATCH_ID: String
-    assert.ok(typeof record.XML_BATCH_ID === 'string' && record.XML_BATCH_ID.length > 0, `Row ${count + 1}: XML_BATCH_ID should be non-empty string`);
+    // XML_BATCH_ID: String (optional)
+    if (record.XML_BATCH_ID !== undefined) {
+        assert.ok(typeof record.XML_BATCH_ID === 'string' && record.XML_BATCH_ID.length > 0, `Row ${count + 1}: XML_BATCH_ID should be non-empty string`);
+    }
 
     batch.push(record);
     if (batch.length >= BATCH_SIZE) {
