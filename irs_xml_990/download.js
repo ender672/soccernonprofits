@@ -64,31 +64,47 @@ async function main() {
   // Note: We are ignoring the index file and brute-forcing the monthly ZIPs
   // because the file naming convention is predictable.
 
-  console.log('\nStarting download of Monthly XML ZIP files...');
+  console.log('\nStarting download of XML ZIP files...');
   
-  const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
-  // Suffixes usually start at A and go up. We check a reasonable range.
-  const suffixes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M']; 
-
-  for (const month of months) {
-    let foundAnyForMonth = false;
-    for (const suffix of suffixes) {
-      const filename = `${YEAR}_TEOS_XML_${month}${suffix}.zip`;
+  if (YEAR <= 2020) {
+    // Sequential naming for 2020 and earlier
+    for (let i = 1; i <= 100; i++) {
+      const filename = `download990xml_${YEAR}_${i}.zip`;
       const url = `${BASE_URL}/${filename}`;
       const destPath = path.join(DATA_DIR, filename);
       
       const success = await downloadFile(url, destPath);
-      if (success) {
-        foundAnyForMonth = true;
-      } else {
-        // If 'A' fails, likely the month has no data (or future month).
-        // If 'B' fails, likely only 'A' exists. Stop checking suffixes for this month.
-        break; 
+      if (!success) {
+        // Stop if we hit a 404, assuming end of sequence
+        break;
       }
     }
-    if (!foundAnyForMonth) {
-        // Not necessarily an error, just means no data for this month yet or data is sparse.
-        // console.log(`No data found for month ${month}.`);
+  } else {
+    // Monthly/Suffix naming for 2021 and later
+    const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+    // Suffixes usually start at A and go up. We check a reasonable range.
+    const suffixes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M']; 
+
+    for (const month of months) {
+      let foundAnyForMonth = false;
+      for (const suffix of suffixes) {
+        const filename = `${YEAR}_TEOS_XML_${month}${suffix}.zip`;
+        const url = `${BASE_URL}/${filename}`;
+        const destPath = path.join(DATA_DIR, filename);
+        
+        const success = await downloadFile(url, destPath);
+        if (success) {
+          foundAnyForMonth = true;
+        } else {
+          // If 'A' fails, likely the month has no data (or future month).
+          // If 'B' fails, likely only 'A' exists. Stop checking suffixes for this month.
+          break; 
+        }
+      }
+      if (!foundAnyForMonth) {
+          // Not necessarily an error, just means no data for this month yet or data is sparse.
+          // console.log(`No data found for month ${month}.`);
+      }
     }
   }
 
