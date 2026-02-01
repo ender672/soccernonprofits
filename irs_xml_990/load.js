@@ -1,11 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 const { parse } = require('csv-parse');
 const yauzl = require('yauzl');
 const { XMLParser } = require('fast-xml-parser');
-
-const DB_PATH = path.join(__dirname, '../data/app.db');
+const { db } = require('../src/db');
 
 const args = process.argv.slice(2);
 const limitArg = args.find(arg => arg.startsWith('--limit='));
@@ -21,11 +19,6 @@ if (isNaN(YEAR)) {
 
 const DATA_DIR = path.join(__dirname, `../data/raw/${YEAR}_990`);
 const INDEX_FILE = path.join(DATA_DIR, `index_${YEAR}.csv`);
-
-const db = new Database(DB_PATH);
-db.pragma('journal_mode = MEMORY');
-db.pragma('synchronous = OFF');
-db.pragma('temp_store = MEMORY');
 
 // Initialize module schema
 const schemaPath = path.resolve(__dirname, 'schema.sql');
