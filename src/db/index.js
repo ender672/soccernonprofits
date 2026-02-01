@@ -12,7 +12,6 @@ if (!fs.existsSync(dataDir)) {
 
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = OFF');
 
 module.exports = {
   db
