@@ -11,6 +11,7 @@ function generateReport() {
             c.ein,
             b.name AS org_name,
             f.tax_year,
+            f.tax_period_end,
             (COALESCE(c.compensation_org, 0) + COALESCE(c.compensation_related, 0) + COALESCE(c.other_compensation, 0)) AS total_compensation,
             ROW_NUMBER() OVER (
                 PARTITION BY c.name, c.ein
@@ -33,15 +34,23 @@ function generateReport() {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
+  function formatFiscalYearEndShort(dateStr) {
+    if (!dateStr || !dateStr.includes('-')) return 'N/A';
+    const [year, month] = dateStr.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthIndex = parseInt(month, 10) - 1;
+    return `${months[monthIndex]}. ${year}`;
+  }
+
   // Generate CSV
-  const csvHeaders = ['Name', 'Title', 'Organization', 'EIN', 'Tax Year', 'Total Compensation'];
+  const csvHeaders = ['Name', 'Title', 'Organization', 'EIN', 'Fiscal Year End', 'Total Compensation'];
   const csvRows = rows.map(row => {
     return [
       `"${(row.name || '').replaceAll('"', '""')}"`,
       `"${(row.title || '').replaceAll('"', '""')}"`,
       `"${(row.org_name || '').replaceAll('"', '""')}"`,
       row.ein,
-      row.tax_year,
+      formatFiscalYearEndShort(row.tax_period_end),
       row.total_compensation
     ].join(',');
   });
@@ -75,6 +84,16 @@ function generateReport() {
         .nav-link:hover { text-decoration: underline; }
         a { color: #2980b9; text-decoration: none; }
         a:hover { text-decoration: underline; }
+
+        @media (max-width: 768px) {
+            body { margin: 10px 5px; }
+            .container { padding: 10px 5px; border-radius: 0; }
+            th, td { padding: 8px 4px; font-size: 13px; }
+            .header-actions { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .download-btn { width: 100%; text-align: center; box-sizing: border-box; }
+            h1 { font-size: 1.5rem; }
+            .ein { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -91,8 +110,8 @@ function generateReport() {
                     <th onclick="sortTable(0)">Name</th>
                     <th onclick="sortTable(1)">Title</th>
                     <th onclick="sortTable(2)">Organization</th>
-                    <th onclick="sortTable(3)">EIN</th>
-                    <th onclick="sortTable(4)">Tax Year</th>
+                    <th onclick="sortTable(3)" class="ein">EIN</th>
+                    <th onclick="sortTable(4)">Fiscal Year End</th>
                     <th class="numeric" onclick="sortTable(5)">Total Comp ($)</th>
                 </tr>
             </thead>
@@ -103,7 +122,7 @@ function generateReport() {
                         <td>${row.title}</td>
                         <td>${row.org_name}</td>
                         <td class="ein"><a href="details/${row.ein}.html">${row.ein}</a></td>
-                        <td>${row.tax_year}</td>
+                        <td>${formatFiscalYearEndShort(row.tax_period_end)}</td>
                         <td class="numeric">${(row.total_compensation || 0).toLocaleString()}</td>
                     </tr>
                 `).join('')}

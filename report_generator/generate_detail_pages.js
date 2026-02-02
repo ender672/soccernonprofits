@@ -62,6 +62,14 @@ function formatDate(dateStr) {
   return dateStr;
 }
 
+function formatFiscalYearEnd(dateStr) {
+  if (!dateStr || !dateStr.includes('-')) return 'N/A';
+  const [year, month] = dateStr.split('-');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthIndex = parseInt(month, 10) - 1;
+  return `Fiscal Year Ending ${months[monthIndex]}. ${year}`;
+}
+
 function generateHtml(bmf, financials, compByObjectId) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -93,6 +101,18 @@ function generateHtml(bmf, financials, compByObjectId) {
         .financial-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 15px; }
         .financial-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
         .sub-header { font-size: 14px; color: #7f8c8d; text-transform: uppercase; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+
+        @media (max-width: 768px) {
+            body { margin: 10px 5px; }
+            .container { padding: 15px 10px; border-radius: 0; }
+            h1 { font-size: 1.5rem; }
+            .grid-info { grid-template-columns: 1fr; gap: 10px; }
+            .financial-header { flex-direction: column; align-items: flex-start; gap: 5px; }
+            .financial-header h3 { margin: 0; }
+            .financial-header span { font-size: 12px; }
+            .financial-year { padding: 10px; }
+            th, td { padding: 8px 4px; font-size: 13px; }
+        }
     </style>
 </head>
 <body>
@@ -124,8 +144,8 @@ function generateHtml(bmf, financials, compByObjectId) {
             ${financials.length === 0 ? '<p>No Form 990 financial data available.</p>' : financials.map(fin => `
                 <div class="financial-year">
                     <div class="financial-header">
-                        <h3>Tax Year ${fin.tax_year}</h3>
-                        <span>${formatDate(fin.tax_period_begin)} to ${formatDate(fin.tax_period_end)}</span>
+                        <h3>${formatFiscalYearEnd(fin.tax_period_end)}</h3>
+                        <span>Tax Year ${fin.tax_year} | ${formatDate(fin.tax_period_begin)} to ${formatDate(fin.tax_period_end)}</span>
                     </div>
                     
                     <div class="sub-header">Summary</div>

@@ -63,6 +63,17 @@ function generateReport() {
         .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
         a { color: #2980b9; text-decoration: none; }
         a:hover { text-decoration: underline; }
+
+        @media (max-width: 768px) {
+            body { margin: 10px 5px; }
+            .container { padding: 10px 5px; border-radius: 0; }
+            th, td { padding: 8px 4px; font-size: 13px; }
+            .header-actions { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .header-actions div { display: flex; flex-direction: column; width: 100%; }
+            .download-btn { text-align: center; margin-right: 0 !important; }
+            h1 { font-size: 1.5rem; }
+            .ein { display: none; } /* Hide EIN on mobile to save space */
+        }
     </style>
 </head>
 <body>
@@ -78,12 +89,11 @@ function generateReport() {
         <table>
             <thead>
                 <tr>
-                    <th onclick="sortTable(0)">EIN</th>
+                    <th onclick="sortTable(0)" class="ein">EIN</th>
                     <th onclick="sortTable(1)">Name</th>
-                    <th onclick="sortTable(2)">City</th>
-                    <th onclick="sortTable(3)">State</th>
-                    <th class="numeric" onclick="sortTable(4)">Income ($)</th>
-                    <th class="numeric" onclick="sortTable(5)">Assets ($)</th>
+                    <th onclick="sortTable(2)">Location</th>
+                    <th class="numeric" onclick="sortTable(3)">Income ($)</th>
+                    <th class="numeric" onclick="sortTable(4)">Assets ($)</th>
                 </tr>
             </thead>
             <tbody>
@@ -94,9 +104,7 @@ ${row.ein}</td>
                         <td><a href="details/${row.ein}.html">
 ${row.name}</a></td>
                         <td>
-${row.city}</td>
-                        <td>
-${row.state}</td>
+${row.city || ''}, ${row.state || ''}</td>
                         <td class="numeric">
 ${(row.income_amt || 0).toLocaleString()}</td>
                         <td class="numeric">
@@ -120,9 +128,8 @@ ${(row.asset_amt || 0).toLocaleString()}</td>
                         cells[0].innerText.trim(),
                         cells[1].innerText.trim(),
                         cells[2].innerText.trim(),
-                        cells[3].innerText.trim(),
-                        parseFloat(cells[4].innerText.replace(/,/g, '')) || 0,
-                        parseFloat(cells[5].innerText.replace(/,/g, '')) || 0
+                        parseFloat(cells[3].innerText.replace(/,/g, '')) || 0,
+                        parseFloat(cells[4].innerText.replace(/,/g, '')) || 0
                     ]
                 };
             });
@@ -135,8 +142,8 @@ ${(row.asset_amt || 0).toLocaleString()}</td>
             if (lastSortColumn === columnIndex) {
                 sortDirection *= -1;
             } else {
-                // Default to descending for Income (4) and Assets (5)
-                sortDirection = (columnIndex === 4 || columnIndex === 5) ? -1 : 1;
+                // Default to descending for Income (3) and Assets (4)
+                sortDirection = (columnIndex === 3 || columnIndex === 4) ? -1 : 1;
                 lastSortColumn = columnIndex;
             }
 
